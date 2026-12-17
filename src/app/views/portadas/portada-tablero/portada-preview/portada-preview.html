@@ -1,0 +1,107 @@
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h5 class="card-title mb-0">Vista previa</h5>
+    @if (desactualizada()) {
+    <span class="badge bg-warning-subtle text-warning-emphasis">Desactualizada</span>
+    } @else {
+    <span class="text-muted" style="font-size: 0.75rem">se genera cuando la pides</span>
+    }
+  </div>
+
+  <div class="card-body bg-body-secondary d-flex align-items-center justify-content-center p-3">
+    @switch (estado()) { @case ('inactivo') {
+    <!-- Estado de arranque: armar la portada tarda y no hace falta para
+         reordenar espacios, así que no se pide sola. -->
+    <div class="text-center py-3">
+      <p class="text-muted mb-3" style="font-size: 0.82rem">
+        Acomoda los espacios y mira cómo queda cuando quieras.
+      </p>
+      <button type="button" class="btn btn-primary" (click)="recargar()">
+        <app-icon icon="eye" class="me-1"></app-icon> Ver vista previa
+      </button>
+    </div>
+    } @case ('cargando') {
+    <div class="w-100 text-center" style="max-width: 380px">
+      <div class="placeholder-glow">
+        <span class="placeholder col-12 d-block" style="aspect-ratio: 794 / 1123"></span>
+      </div>
+      @if (demorado()) {
+      <p class="text-muted mt-2 mb-0" style="font-size: 0.78rem">
+        Armar la portada está tardando más de lo normal. Sigue trabajando: la vista previa aparece sola cuando termina.
+      </p>
+      }
+    </div>
+    } @case ('listo') {
+    <!-- Durante una recarga se mantiene la imagen anterior con un velo encima
+         en vez de dejar el panel en blanco. -->
+    <div class="position-relative w-100" style="max-width: 380px">
+      <img
+        [src]="url()"
+        alt="Vista previa de la portada"
+        class="w-100 shadow"
+        [style.opacity]="recargando() ? 0.35 : 1"
+        style="transition: opacity 0.15s ease"
+      />
+      @if (recargando()) {
+      <div class="position-absolute top-50 start-50 translate-middle text-center">
+        <span class="spinner-border spinner-border-sm text-primary"></span>
+        <div class="mt-2 px-2 py-1 rounded bg-body text-muted" style="font-size: 0.72rem">
+          @if (demorado()) { Está tardando más de lo normal… } @else { Actualizando… }
+        </div>
+      </div>
+      }
+    </div>
+    } @case ('sin-notas') {
+    <div class="alert alert-warning mb-0">
+      <strong class="d-block">Todavía no hay notas suficientes</strong>
+      No se puede armar la vista previa hasta que entren más notas del día.
+    </div>
+    } @case ('render-caido') {
+    <div class="alert alert-secondary mb-0 text-center">
+      <strong class="d-block">El servidor de render está caído</strong>
+      <span class="text-muted">No es un problema de tu portada: se resuelve solo.</span>
+      <button type="button" class="btn btn-sm btn-light mt-2" [disabled]="pidiendo" (click)="recargar()">Reintentar</button>
+    </div>
+    } @default {
+    <div class="alert alert-danger mb-0 text-center">
+      <span class="d-block">No se pudo generar la vista previa.</span>
+      <button type="button" class="btn btn-sm btn-light mt-2" [disabled]="pidiendo" (click)="recargar()">Reintentar</button>
+    </div>
+    } }
+  </div>
+
+  @if (estado() === 'listo') {
+  <div class="card-footer d-flex align-items-center justify-content-between gap-2" style="font-size: 0.75rem">
+    @if (desactualizada()) {
+    <span class="text-warning-emphasis">Cambiaste el tablero desde esta imagen.</span>
+    } @else {
+    <span class="text-muted">Así sale al grupo de WhatsApp</span>
+    }
+    <span class="d-flex gap-2">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="desactualizada()"
+        [class.btn-light]="!desactualizada()"
+        [disabled]="pidiendo"
+        (click)="recargar()"
+      >
+        <app-icon icon="refresh-cw" class="me-1"></app-icon> Actualizar
+      </button>
+      <button type="button" class="btn btn-sm btn-light" [disabled]="pidiendo" (click)="abrirGrande(grande)">
+        <app-icon icon="maximize-2" class="me-1"></app-icon> Ver en grande
+      </button>
+    </span>
+  </div>
+  }
+</div>
+
+<ng-template #grande let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Vista previa</h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body text-center bg-body-secondary">
+    <img [src]="url()" alt="Vista previa de la portada" class="w-100" />
+  </div>
+</ng-template>

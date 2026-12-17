@@ -1,0 +1,95 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Mis Trabajos" subTitle="Render" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="card-title mb-1">Trabajos</h4>
+            <p class="text-muted mb-0">Historial de trabajos creados.</p>
+          </div>
+          <a routerLink="/render/nuevo" class="btn btn-primary"> <app-icon icon="plus" class="me-1"></app-icon> Crear Render </a>
+        </div>
+
+        <div class="card-body p-0">
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Cargando trabajos...</span>
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3 mb-0 d-flex align-items-center justify-content-between">
+            <span>{{ error() }}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="reintentar()">Reintentar</button>
+          </div>
+          } @else if (trabajos().length === 0) {
+          <div class="text-center text-muted py-5">
+            <app-icon icon="clapperboard" class="fs-32 mb-2 d-block"></app-icon>
+            <p class="mb-2">Todavía no creaste ningún trabajo.</p>
+            <a routerLink="/render/nuevo" class="link-primary">Crear el primero</a>
+          </div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-custom table-centered table-hover w-100 mb-0">
+              <thead class="bg-light align-middle bg-opacity-25 thead-sm text-nowrap">
+                <tr class="text-uppercase fs-xxs">
+                  <th>Descripción</th>
+                  <th>Tipo</th>
+                  <th>Estado</th>
+                  <th>Fecha</th>
+                  <th class="text-center" style="width: 1%">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (trabajo of trabajos(); track trabajo._id) {
+                <tr [routerLink]="['/trabajos', trabajo._id]" style="cursor: pointer">
+                  <td class="text-truncate" style="max-width: 220px" [title]="trabajo.contexto">{{ descripcionTruncada(trabajo.contexto) }}</td>
+                  <td>
+                    <span class="badge badge-label" [class]="tipoBadgeClass(trabajo.tipo)">
+                      <app-icon [icon]="iconoTipo(trabajo.tipo)" class="me-1"></app-icon>
+                      {{ trabajo.tipo }}
+                    </span>
+                    @if (trabajo.modo === 'directo') {
+                    <span class="badge bg-primary-subtle text-primary ms-1">Directo</span>
+                    }
+                  </td>
+                  <td>
+                    @if (trabajo.estado_general === 'procesando' && progresoDe(trabajo._id); as progreso) {
+                    <span class="badge badge-label bg-warning-subtle text-warning">Corriendo {{ progreso.completados }}/{{ progreso.total }}</span>
+                    } @else {
+                    <span class="badge badge-label" [class]="estadoBadgeClass(trabajo.estado_general)">{{ estadoLabel(trabajo.estado_general) }}</span>
+                    }
+                  </td>
+                  <td>{{ trabajo.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <div class="d-flex justify-content-center">
+                      <a [routerLink]="['/trabajos', trabajo._id]" (click)="$event.stopPropagation()" class="btn btn-default btn-icon btn-sm rounded-circle">
+                        <app-icon icon="eye" class="fs-lg"></app-icon>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (total() > tamanoPagina) {
+          <div class="border-top p-3">
+            <app-custom-pagination
+              itemsName="trabajos"
+              [showingRange]="rango()"
+              [collectionSize]="total()"
+              [page]="pagina()"
+              [pageSize]="tamanoPagina"
+              (pageChange)="irAPagina($event)"
+            />
+          </div>
+          }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+<div class="container-fluid">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <app-page-breadcrumb title="Panel" subTitle="General" />
+    <div class="d-flex align-items-center gap-2">
+      @if (actualizadoEn()) {
+      <span class="text-muted fs-xs">Actualizado a las {{ actualizadoEn() | date: 'HH:mm' }}</span>
+      }
+      <button type="button" class="btn btn-default btn-icon btn-sm rounded-circle" (click)="reintentar()" [disabled]="loading()">
+        <app-icon icon="refresh-cw" class="fs-lg"></app-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+  <div class="d-flex align-items-center gap-2 text-muted p-3">
+    <span class="spinner-border spinner-border-sm"></span>
+    <span>Cargando panel...</span>
+  </div>
+  } @else if (error()) {
+  <div class="alert alert-danger d-flex align-items-center justify-content-between">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="reintentar()">Reintentar</button>
+  </div>
+  } @else if (data(); as respuesta) {
+  <app-seccion-dashboard [seccion]="respuesta.personal"></app-seccion-dashboard>
+
+  @if (respuesta.global; as global) {
+  <hr class="my-4" />
+  <h4 class="mb-3">Vista global</h4>
+  <app-seccion-dashboard [seccion]="global"></app-seccion-dashboard>
+  <div class="mt-3">
+    <app-salud-paginas [paginas]="global.paginas"></app-salud-paginas>
+  </div>
+  }
+  }
+</div>

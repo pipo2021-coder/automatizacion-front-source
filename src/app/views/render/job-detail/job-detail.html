@@ -1,0 +1,399 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Detalle del trabajo" subTitle="Render" />
+
+  @if (loading()) {
+  <div class="d-flex align-items-center gap-2 text-muted">
+    <span class="spinner-border spinner-border-sm"></span>
+    <span>Cargando trabajo...</span>
+  </div>
+  } @else if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+  } @else if (data(); as data) {
+  @if (data.trabajo.estado_general === 'descargando') {
+  <div class="d-flex flex-column align-items-center gap-2 py-5 text-muted">
+    <span class="spinner-border"></span>
+    <span>Descargando video…</span>
+    @if (data.trabajo.origen_url) {
+    <span class="fs-xs text-truncate" style="max-width: 90%">{{ data.trabajo.origen_url }}</span>
+    }
+  </div>
+  } @else if (data.trabajo.estado_general === 'error_descarga') {
+  <div class="d-flex flex-column align-items-center gap-3 py-5 text-center">
+    <app-icon icon="circle-alert" class="fs-32 text-danger"></app-icon>
+    <p class="text-danger mb-0">{{ data.trabajo.error_mensaje || 'No se pudo descargar el video.' }}</p>
+    <a routerLink="/render/nuevo" class="btn btn-primary">Crear render de nuevo</a>
+  </div>
+  } @else if (data.trabajo.estado_general === 'generando_textos') {
+  <div class="d-flex flex-column align-items-center gap-2 py-5 text-muted">
+    <span class="spinner-border"></span>
+    <span>Generando título y bajada con IA...</span>
+  </div>
+  } @else if (data.trabajo.estado_general === 'error_generando_textos') {
+  <div class="d-flex flex-column align-items-center gap-3 py-5 text-center">
+    <app-icon icon="circle-alert" class="fs-32 text-danger"></app-icon>
+    <p class="text-danger mb-0">{{ data.trabajo.error_mensaje || 'No se pudo generar los textos con IA.' }}</p>
+    <a routerLink="/render/nuevo" class="btn btn-primary">Crear render de nuevo</a>
+  </div>
+  } @else if (data.trabajo.estado_general === 'completo' && data.renders.length === 0) {
+  <div class="d-flex flex-column align-items-center gap-3 py-5 text-center">
+    <app-icon icon="circle-alert" class="fs-32 text-warning"></app-icon>
+    <p class="text-muted mb-0">No se pudo generar ningún render para este trabajo.</p>
+    <a routerLink="/render/nuevo" class="btn btn-primary">Crear render de nuevo</a>
+  </div>
+  } @else {
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h4 class="card-title mb-1">
+              Trabajo #{{ idCorto(data.trabajo._id) }}
+              <span class="text-muted fw-normal fs-sm">· {{ data.trabajo.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </h4>
+            <p class="text-muted mb-0">{{ data.trabajo.contexto }}</p>
+          </div>
+          <span class="badge rounded-pill" [ngClass]="estadoBadgeClass(data.trabajo.estado_general === 'completo' ? 'aceptado' : 'pendiente')">
+            <app-icon [icon]="data.trabajo.estado_general === 'completo' ? 'circle-check' : 'clock'" class="me-1"></app-icon>
+            {{ data.trabajo.estado_general }}
+          </span>
+          @if (data.trabajo.modo === 'directo') {
+          <span class="badge rounded-pill bg-primary-subtle text-primary ms-1">Directo</span>
+          }
+        </div>
+        <div class="card-body">
+          <div class="metadata-strip border-top pt-3">
+            <span class="d-flex align-items-center gap-2">
+              <app-icon icon="clapperboard" class="text-muted"></app-icon>
+              <span>
+                <span class="d-block text-muted fs-xxs">Tipo</span>
+                <span class="fw-semibold fs-sm">{{ data.trabajo.tipo }}</span>
+              </span>
+            </span>
+            @if (formatoDe(data.trabajo.input_path); as formato) {
+            <span class="d-flex align-items-center gap-2">
+              <app-icon icon="file-type" class="text-muted"></app-icon>
+              <span>
+                <span class="d-block text-muted fs-xxs">Formato</span>
+                <span class="fw-semibold fs-sm">{{ formato }}</span>
+              </span>
+            </span>
+            }
+            @if (resolucionInput(); as resolucion) {
+            <span class="d-flex align-items-center gap-2">
+              <app-icon icon="scan" class="text-muted"></app-icon>
+              <span>
+                <span class="d-block text-muted fs-xxs">Resolución</span>
+                <span class="fw-semibold fs-sm">{{ resolucion }}</span>
+              </span>
+            </span>
+            }
+            @if (duracionInput(); as duracion) {
+            <span class="d-flex align-items-center gap-2">
+              <app-icon icon="clock" class="text-muted"></app-icon>
+              <span>
+                <span class="d-block text-muted fs-xxs">Duración</span>
+                <span class="fw-semibold fs-sm">{{ duracion }}</span>
+              </span>
+            </span>
+            }
+            @if (tamanoInput(); as tamano) {
+            <span class="d-flex align-items-center gap-2">
+              <app-icon icon="hard-drive" class="text-muted"></app-icon>
+              <span>
+                <span class="d-block text-muted fs-xxs">Tamaño</span>
+                <span class="fw-semibold fs-sm">{{ tamano }}</span>
+              </span>
+            </span>
+            }
+          </div>
+
+          @if (renderProgress().total > 0) {
+          <div class="d-flex align-items-center gap-2 mt-3">
+            <span class="text-muted fs-xs fw-semibold">Progreso de renderizado</span>
+            <div class="progress-track flex-grow-1">
+              <div class="progress-fill" [style.width.%]="(renderProgress().completados / renderProgress().total) * 100"></div>
+            </div>
+            <span class="fw-bold fs-xs">{{ renderProgress().completados }}/{{ renderProgress().total }}</span>
+          </div>
+          }
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="renders-toolbar">
+            <div class="pestana-segmented" role="group" aria-label="Filtrar renders por estado">
+              <button type="button" [class.active]="pestanaActiva() === 'todos'" (click)="pestanaActiva.set('todos')">Todos <span class="count">{{ conteoPorPestana().todos }}</span></button>
+              <button type="button" [class.active]="pestanaActiva() === 'aceptados'" (click)="pestanaActiva.set('aceptados')">Aceptados <span class="count">{{ conteoPorPestana().aceptados }}</span></button>
+              <button type="button" [class.active]="pestanaActiva() === 'descartados'" (click)="pestanaActiva.set('descartados')">Descartados <span class="count">{{ conteoPorPestana().descartados }}</span></button>
+              <button type="button" [class.active]="pestanaActiva() === 'borradores'" (click)="pestanaActiva.set('borradores')">Borradores <span class="count">{{ conteoPorPestana().borradores }}</span></button>
+            </div>
+
+            <div class="btn-group btn-group-sm" role="group" aria-label="Acciones masivas">
+              @if (data.trabajo.modo !== 'directo') {
+              <button type="button" class="btn btn-outline-success" (click)="aceptarTodos()">
+                <app-icon icon="check-check" class="me-1"></app-icon>
+                Aceptar todo
+              </button>
+              <button type="button" class="btn btn-outline-info" (click)="guardarTodos()">
+                <app-icon icon="bookmark" class="me-1"></app-icon>
+                Guardar todo
+              </button>
+              }
+              <button type="button" class="btn btn-outline-primary" (click)="descargarTodos()">
+                <app-icon icon="download" class="me-1"></app-icon>
+                Descargar todo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          @if (data.renders.length === 0) {
+          <p class="text-muted mb-0">Todavía no hay renders para este trabajo.</p>
+          } @else if (rendersFiltrados().length === 0) {
+          <p class="text-muted mb-0">No hay renders en esta pestaña todavía.</p>
+          } @else {
+          <div class="renders-grid">
+            @if (data.trabajo.modo === 'directo') {
+            @for (render of rendersFiltrados(); track render._id) {
+            <div
+              class="card mb-0 render-card"
+              [class.border-success]="render.estado === 'aceptado'"
+              [class.border-info]="render.estado === 'guardado'"
+              [class.border]="render.estado !== 'aceptado' && render.estado !== 'guardado'"
+            >
+              <div
+                class="render-preview-box position-relative rounded-top overflow-hidden"
+                [class.render-preview-box--horizontal]="categoriaFormato(render._id) === 'horizontal'"
+                [class.render-preview-box--cuadrado]="categoriaFormato(render._id) === 'cuadrado'"
+                [class.render-preview-box--vertical]="categoriaFormato(render._id) === 'vertical'"
+                [style.aspect-ratio]="aspectRatioDe(render._id)"
+              >
+                <div class="d-flex align-items-center justify-content-center h-100">
+                  @if (esProcesando(render.estado)) {
+                  <span class="spinner-border spinner-border-sm text-primary"></span>
+                  } @else if (render.estado === 'error') {
+                  <app-icon icon="circle-alert" class="fs-20 text-danger" [attr.title]="render.error_message || 'Ocurrió un error al renderizar.'"></app-icon>
+                  } @else if (cargandoThumbnail(render._id)) {
+                  <span class="spinner-border spinner-border-sm text-muted"></span>
+                  } @else if (errorThumbnail(render._id); as thumbError) {
+                  <button type="button" class="btn btn-sm btn-link text-danger p-0" [attr.title]="thumbError" (click)="reintentarThumbnail(render._id)">
+                    <app-icon icon="refresh-cw" class="fs-20"></app-icon>
+                  </button>
+                  } @else if (thumbnailUrl(render._id); as thumbSrc) {
+                  <img [src]="thumbSrc" class="w-100 h-100" style="object-fit: contain" alt="Preview del render" (load)="onThumbnailLoad(render._id, $event)" />
+                  }
+                </div>
+              </div>
+
+              <div class="card-body px-2 pt-2 pb-0">
+                <div class="d-flex align-items-center gap-1 overflow-hidden">
+                  <span class="pagina-chip d-flex align-items-center gap-1 rounded-pill px-2 py-1">
+                    <app-pagina-avatar [fbPageId]="fbPageIdDe(render.pagina_id)" [nombre]="nombrePagina(render.pagina_id)" [size]="20" />
+                    <span class="text-truncate fs-xxs fw-semibold" [title]="nombrePagina(render.pagina_id)">{{ nombrePagina(render.pagina_id) }}</span>
+                  </span>
+                  <span class="badge render-card__badge fs-xxs" [ngClass]="estadoBadgeClass(render.estado)">{{ render.estado }}</span>
+                </div>
+
+                @if (errorDecision(render._id); as decisionError) {
+                <div class="text-danger fs-xxs mt-1 text-truncate" [attr.title]="decisionError">
+                  <app-icon icon="triangle-alert" class="fs-xxs"></app-icon>
+                  {{ decisionError }}
+                </div>
+                }
+
+                <p class="text-muted fs-xxs mb-0 mt-1">{{ render.createdAt | date: 'dd/MM HH:mm' }}</p>
+              </div>
+
+              <div class="d-flex flex-column gap-1 w-100 mt-2 px-2 pb-2">
+                @for (destino of destinosDeRender(render._id); track destino._id) {
+                <div class="d-flex align-items-center gap-1">
+                  <span class="badge fs-xxs flex-grow-1 d-flex align-items-center justify-content-between" [ngClass]="destinoBadgeClass(destino.estado)">
+                    <span>{{ destino.plataforma === 'facebook' ? 'Facebook' : 'Instagram' }}</span>
+                    <span class="text-capitalize">{{ destino.estado }}</span>
+                    @if (destino.estado === 'programado') {
+                    <span class="ms-1">· {{ detalleProgramado(destino.programado_para) }}</span>
+                    }
+                  </span>
+                  @if (destino.estado === 'error') {
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm py-0"
+                    [disabled]="estaReintentando(destino._id)"
+                    [title]="destino.error_message || 'Reintentar'"
+                    (click)="reintentarDestino(destino._id)"
+                  >
+                    @if (estaReintentando(destino._id)) {
+                    <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                    <app-icon icon="refresh-cw" class="fs-xxs"></app-icon>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
+            </div>
+            }
+            } @else {
+            @for (grupo of gruposPorPagina(); track grupo.paginaId) {
+            @if (redActivaDe(grupo); as render) {
+            <div
+              class="card mb-0 render-card"
+              [class.border-success]="render.estado === 'aceptado'"
+              [class.border-info]="render.estado === 'guardado'"
+              [class.border]="render.estado !== 'aceptado' && render.estado !== 'guardado'"
+              [style.width.px]="anchoTarjeta(render._id, grupo.renders.length > 1)"
+            >
+              <div class="d-flex rounded-top overflow-hidden">
+                <div
+                  class="render-preview-box position-relative"
+                  [class.render-preview-box--horizontal]="categoriaFormato(render._id) === 'horizontal'"
+                  [class.render-preview-box--cuadrado]="categoriaFormato(render._id) === 'cuadrado'"
+                  [class.render-preview-box--vertical]="categoriaFormato(render._id) === 'vertical'"
+                  [style.aspect-ratio]="aspectRatioDe(render._id)"
+                >
+                  <div class="d-flex align-items-center justify-content-center h-100">
+                    @if (esProcesando(render.estado)) {
+                    <span class="spinner-border spinner-border-sm text-primary"></span>
+                    } @else if (render.estado === 'error') {
+                    <app-icon icon="circle-alert" class="fs-20 text-danger" [attr.title]="render.error_message || 'Ocurrió un error al renderizar.'"></app-icon>
+                    } @else if (cargandoThumbnail(render._id)) {
+                    <span class="spinner-border spinner-border-sm text-muted"></span>
+                    } @else if (errorThumbnail(render._id); as thumbError) {
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0" [attr.title]="thumbError" (click)="reintentarThumbnail(render._id)">
+                      <app-icon icon="refresh-cw" class="fs-20"></app-icon>
+                    </button>
+                    } @else if (thumbnailUrl(render._id); as thumbSrc) {
+                    <img [src]="thumbSrc" class="w-100 h-100" style="object-fit: contain" alt="Preview del render" (load)="onThumbnailLoad(render._id, $event)" />
+                    }
+                  </div>
+                </div>
+
+                @if (grupo.renders.length > 1) {
+                <div class="render-card__redes d-flex flex-column">
+                  @for (r of grupo.renders; track r._id) {
+                  <button
+                    type="button"
+                    class="render-card__red-btn"
+                    [class.render-card__red-btn--fb]="r.plataforma === 'facebook' && r._id === render._id"
+                    [class.render-card__red-btn--ig]="r.plataforma === 'instagram' && r._id === render._id"
+                    [title]="r.plataforma === 'facebook' ? 'Facebook' : 'Instagram'"
+                    (click)="seleccionarRed(grupo.paginaId, r._id)"
+                  >
+                    <app-icon [icon]="r.plataforma === 'facebook' ? 'facebook' : 'instagram'" [prefix]="r.plataforma === 'facebook' ? 'logos:' : 'skill-icons:'" size="14"></app-icon>
+                    @if (grupoTieneError(r)) {
+                    <span class="render-card__red-error">⚠</span>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
+
+              <div class="card-body px-2 pt-2 pb-0">
+                <div class="d-flex align-items-center gap-1 overflow-hidden">
+                  <span class="pagina-chip d-flex align-items-center gap-1 rounded-pill px-2 py-1">
+                    <app-pagina-avatar [fbPageId]="fbPageIdDe(grupo.paginaId)" [nombre]="nombrePagina(grupo.paginaId)" [size]="20" />
+                    <span class="text-truncate fs-xxs fw-semibold" [title]="nombrePagina(grupo.paginaId)">{{ nombrePagina(grupo.paginaId) }}</span>
+                  </span>
+                  <span class="badge render-card__badge fs-xxs" [ngClass]="estadoBadgeClass(render.estado)">{{ render.estado }}</span>
+                </div>
+
+                @if (grupoErrorDecision(grupo.renders); as decisionError) {
+                <div class="text-danger fs-xxs mt-1 text-truncate" [attr.title]="decisionError">
+                  <app-icon icon="triangle-alert" class="fs-xxs"></app-icon>
+                  {{ decisionError }}
+                </div>
+                }
+              </div>
+
+              @if (render.titulo) {
+              <div class="px-2 pb-2">
+                <p class="fw-bold fs-xs mb-0">{{ render.titulo }}</p>
+                @if (render.subtitulo) {
+                <p class="text-muted fs-xxs mb-0 mt-1">{{ render.subtitulo }}</p>
+                }
+              </div>
+              }
+
+              <p class="text-muted fs-xxs mb-0 px-2 pb-2">{{ render.createdAt | date: 'dd/MM HH:mm' }}</p>
+
+              @if (grupoTienePublicables(grupo.renders) && grupoListoParaDecidir(grupo.renders)) {
+              <div class="d-flex w-100 mt-2 render-card__footer" role="group">
+                @if (grupoTotalmentePublicado(grupo.renders)) {
+                <a
+                  class="bg-success-subtle text-success"
+                  [routerLink]="['/trabajos', data.trabajo._id, 'publicar']"
+                  title="Ver publicación"
+                >
+                  <app-icon icon="circle-check"></app-icon>
+                  Publicado
+                </a>
+                } @else if (grupoTieneProgramados(grupo.renders)) {
+                <a
+                  class="bg-info-subtle text-info"
+                  [routerLink]="['/trabajos', data.trabajo._id, 'publicar']"
+                  title="Tiene publicaciones programadas — cancélalas en Publicar para decidir de nuevo"
+                >
+                  <app-icon icon="clock"></app-icon>
+                  Programado
+                </a>
+                } @else {
+                <button
+                  type="button"
+                  [class.bg-success-subtle]="render.estado === 'aceptado'"
+                  [class.text-success]="render.estado === 'aceptado'"
+                  [class.text-muted]="render.estado !== 'aceptado'"
+                  [disabled]="grupoEstaDecidiendo(grupo.renders)"
+                  title="Aceptar"
+                  (click)="decidirGrupo(grupo.renders, 'aceptado')"
+                >
+                  <app-icon icon="check"></app-icon>
+                </button>
+                <button
+                  type="button"
+                  [class.bg-secondary-subtle]="render.estado === 'descartado'"
+                  [class.text-secondary]="render.estado === 'descartado'"
+                  [class.text-muted]="render.estado !== 'descartado'"
+                  [disabled]="grupoEstaDecidiendo(grupo.renders)"
+                  title="Descartar"
+                  (click)="decidirGrupo(grupo.renders, 'descartado')"
+                >
+                  <app-icon icon="x"></app-icon>
+                </button>
+                <button
+                  type="button"
+                  [class.bg-info-subtle]="render.estado === 'guardado'"
+                  [class.text-info]="render.estado === 'guardado'"
+                  [class.text-muted]="render.estado !== 'guardado'"
+                  [disabled]="grupoEstaDecidiendo(grupo.renders)"
+                  title="Guardar"
+                  (click)="decidirGrupo(grupo.renders, 'guardado')"
+                >
+                  <app-icon icon="bookmark"></app-icon>
+                </button>
+                }
+                <button type="button" class="text-muted" title="Descargar" (click)="descargarGrupo(grupo.renders)">
+                  <app-icon icon="download"></app-icon>
+                </button>
+              </div>
+              }
+            </div>
+            }
+            }
+            }
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (data.trabajo.modo !== 'directo') {
+  <app-publish-widget [renders]="data.renders" [paginasPorId]="paginasPorId()" [trabajoId]="data.trabajo._id" />
+  }
+  }
+</div>

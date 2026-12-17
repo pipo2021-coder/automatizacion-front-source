@@ -1,0 +1,162 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Tablero del día" subTitle="Portadas" />
+
+  @if (loading()) {
+  <div class="d-flex align-items-center gap-2 text-muted p-3">
+    <span class="spinner-border spinner-border-sm"></span>
+    Cargando el tablero…
+  </div>
+  } @else if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+  } @else if (tablero(); as t) {
+
+  <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h4 class="mb-1">Portadas · {{ t.nombre_pagina }}</h4>
+      <p class="text-muted mb-0">Lo que quede aquí es lo que sale por WhatsApp. Si no tocas nada, el sistema decide solo.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a [routerLink]="['/portadas', paginaId, 'historial']" class="btn btn-light">Historial</a>
+      @if (t.enviada_hoy) {
+      <button type="button" class="btn btn-warning" [disabled]="enviando()" (click)="abrirEnvio(confirmarForzado, true)">
+        <app-icon icon="rotate-cw" class="me-1"></app-icon> Forzar reenvío
+      </button>
+      } @else {
+      <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="abrirEnvio(confirmarForzado, false)">
+        @if (enviando()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        Enviar ahora
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (aviso()) {
+  <div class="alert alert-warning alert-dismissible">
+    {{ aviso() }}
+    <button type="button" class="btn-close" (click)="descartarAviso()"></button>
+  </div>
+  } @if (avisoEnvio()) {
+  <div class="alert alert-info alert-dismissible">
+    {{ avisoEnvio() }}
+    <button type="button" class="btn-close" (click)="descartarAvisoEnvio()"></button>
+  </div>
+  }
+
+  <div class="alert alert-info d-flex gap-2">
+    <app-icon icon="newspaper"></app-icon>
+    <div>
+      <strong class="d-block">Edición Nº {{ t.numero_edicion_siguiente }} · {{ fechaTexto() }}</strong>
+      {{ cubiertos() }} de {{ t.total_slots }} espacios cubiertos.
+    </div>
+  </div>
+
+  @if (!t.suficientes) {
+  <div class="alert alert-warning d-flex gap-2">
+    <app-icon icon="triangle-alert"></app-icon>
+    <div>
+      <strong class="d-block">Faltan notas para llenar todos los espacios</strong>
+      La portada se puede previsualizar y enviar igual. Temprano en el día es normal que falten.
+    </div>
+  </div>
+  } @if (t.enviada_hoy) {
+  <div class="alert alert-success d-flex gap-2">
+    <app-icon icon="check"></app-icon>
+    <div>
+      <strong class="d-block">La edición de hoy ya salió</strong>
+      Si necesitas mandarla de nuevo, usa "Forzar reenvío".
+    </div>
+  </div>
+  }
+
+  <div class="row">
+    <div class="col-lg-7 col-xl-8">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <h5 class="card-title mb-0">Espacios de la portada</h5>
+          <span class="text-muted" style="font-size: 0.75rem">
+            Diseño: {{ t.template_slug }} · {{ t.total_slots }} espacios
+          </span>
+        </div>
+
+        <div class="card-body p-0" cdkDropList (cdkDropListDropped)="alSoltar($event)">
+          @for (slot of t.slots; track slot.posicion) {
+          <div cdkDrag>
+            <app-slot-fila [slot]="slot" [guardando]="guardandoSlot()" (accion)="alAccionarSlot($event, buscador, editorTextos)" />
+          </div>
+          }
+        </div>
+
+        <div class="card-footer d-flex flex-wrap gap-3 text-muted" style="font-size: 0.72rem">
+          <span><span class="badge bg-secondary-subtle text-secondary">automática</span> la eligió el sistema</span>
+          <span><span class="badge bg-primary-subtle text-primary">fijada a mano</span> alguien la puso ahí</span>
+          <span><span class="badge bg-warning-subtle text-warning">marcada en la nota</span> venía marcada desde el editor</span>
+          <span><span class="badge bg-danger-subtle text-danger">de otra página</span> no es una nota propia del medio</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5 col-xl-4">
+      <div class="position-sticky" style="top: 1rem">
+        <app-portada-preview [paginaId]="paginaId" [version]="versionPreview()" />
+      </div>
+    </div>
+  </div>
+  }
+</div>
+
+<ng-template #buscador let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Elegir nota para el espacio {{ posicionElegida() }}</h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <app-buscador-candidatos [paginaId]="paginaId" [posicion]="posicionElegida()" (elegido)="alElegirNota($event)" />
+  </div>
+</ng-template>
+
+<ng-template #editorTextos let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Textos del espacio {{ posicionElegida() }}</h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <app-editor-textos
+      #editor
+      [paginaId]="paginaId"
+      [posicion]="posicionElegida()"
+      (guardado)="alGuardarTextos()"
+    />
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancelar</button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="editor.guardando() || editor.hayExcesos || !editor.hayCambios"
+      (click)="editor.guardar()"
+    >
+      @if (editor.guardando()) {
+      <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+      }
+      Guardar
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #confirmarForzado let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Forzar el reenvío</h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <p class="mb-0">
+      La edición de hoy ya se envió. Si continúas, <strong>el grupo de WhatsApp recibe la portada de nuevo</strong>.
+    </p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancelar</button>
+    <button type="button" class="btn btn-warning" (click)="confirmarEnvio()">Sí, reenviar</button>
+  </div>
+</ng-template>

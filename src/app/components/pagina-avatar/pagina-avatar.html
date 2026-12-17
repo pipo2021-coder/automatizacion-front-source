@@ -1,0 +1,22 @@
+@if (!imgError() && fbPageId) {
+<img
+  [src]="avatarUrl"
+  [alt]="nombre"
+  loading="lazy"
+  decoding="async"
+  class="rounded-circle flex-shrink-0"
+  style="object-fit: cover"
+  [style.width.px]="size"
+  [style.height.px]="size"
+  (error)="onImgError()"
+/>
+} @else {
+<span
+  class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
+  [style.width.px]="size"
+  [style.height.px]="size"
+  [style.font-size.px]="size * 0.45"
+>
+  {{ inicial }}
+</span>
+}

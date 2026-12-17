@@ -1,0 +1,47 @@
+<div class="card">
+  <div class="card-header">
+    <h4 class="card-title mb-0">Salud de páginas</h4>
+  </div>
+  <div class="card-body">
+    <p class="text-muted mb-2">{{ paginas.total_paginas }} páginas en total</p>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      @for (clave of clavesFormatos; track clave) {
+      <span class="badge badge-label" [class]="claseSeveridadFormatosCompletos(clave)">
+        {{ clave }} formato{{ clave === '1' ? '' : 's' }}: {{ paginas.por_formatos_completos[clave] }}
+      </span>
+      }
+    </div>
+
+    @if (paginas.paginas_incompletas.length > 0) {
+    <div class="table-responsive">
+      <table class="table table-custom table-centered table-hover w-100 mb-0">
+        <thead class="bg-light align-middle bg-opacity-25 thead-sm text-nowrap">
+          <tr class="text-uppercase fs-xxs">
+            <th>Página</th>
+            <th>Formatos completos</th>
+            <th class="text-center" style="width: 1%">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (pagina of paginas.paginas_incompletas; track pagina.id) {
+          <tr>
+            <td>{{ pagina.nombre }}</td>
+            <td>{{ pagina.formatos_completos }} / 3</td>
+            <td>
+              <div class="d-flex justify-content-center">
+                <a routerLink="/admin/paginas" class="btn btn-default btn-icon btn-sm rounded-circle">
+                  <app-icon icon="eye" class="fs-lg"></app-icon>
+                </a>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else {
+    <p class="text-muted mb-0">Todas las páginas tienen su línea gráfica completa.</p>
+    }
+  </div>
+</div>

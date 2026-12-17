@@ -1,0 +1,36 @@
+<div class="mt-2">
+  <label class="form-label small mb-0">Pieza</label>
+  <select
+    class="form-select form-select-sm"
+    [value]="archivo()"
+    (change)="emitirArchivo($any($event.target).value)">
+    @if (!estaEnBiblioteca()) {
+      <option [value]="archivo()">{{ nombreSuelto() }} (fuera de la biblioteca)</option>
+    }
+    @for (pieza of piezas(); track pieza.id) {
+      <option [value]="pieza.archivo">{{ pieza.nombre_original }}</option>
+    }
+  </select>
+  @if (!estaEnBiblioteca()) {
+    <p class="text-muted small mb-0 mt-1">
+      Esta capa apunta a un archivo del <code>.zip</code>, no a una pieza de la
+      biblioteca. Se dibuja igual. Subilo como pieza solo si querés reusarlo en
+      otra capa o reemplazarlo sin volver a armar el <code>.zip</code>.
+    </p>
+  }
+  <p class="text-muted small mb-0 mt-1">
+    Podés tener tantas capas de imagen como quieras — varios logos, varios
+    fondos — y cada una elige su pieza acá.
+  </p>
+</div>
+
+<div class="mt-2">
+  <label class="form-label small mb-0">Ajuste</label>
+  <select
+    class="form-select form-select-sm"
+    [value]="ajuste()"
+    (change)="emitirAjuste($any($event.target).value)">
+    <option value="contener">Contener (mantiene proporción)</option>
+    <option value="estirar">Estirar (deforma para llenar)</option>
+  </select>
+</div>

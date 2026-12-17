@@ -1,0 +1,49 @@
+<div class="hashtags-input">
+  <div class="chips-wrap form-control d-flex flex-wrap align-items-center gap-1 py-1 px-2" (click)="enfocar()">
+    @for (tag of value(); track tag) {
+    <span class="tag-chip">
+      <span>{{ tag }}</span>
+      <button type="button" class="tag-x" [attr.aria-label]="'Quitar ' + tag" (click)="quitar(tag); $event.stopPropagation()">×</button>
+    </span>
+    } @if (!lleno()) {
+    <input
+      #input
+      type="text"
+      class="tag-field"
+      inputmode="text"
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="done"
+      [placeholder]="value().length === 0 ? 'Escribe y espacio/Enter…' : ''"
+      [value]="texto()"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur()"
+    />
+    }
+  </div>
+
+  <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      [disabled]="lleno() || texto().trim().length === 0"
+      (click)="agregarDesdeBoton()"
+    >
+      + Agregar
+    </button>
+    <small class="text-muted fs-xxs">{{ value().length }}/10</small>
+  </div>
+
+  @if (mostrarSugerencias() && sugerencias().length > 0) {
+  <div class="sugerencias-dropdown">
+    @for (sugerencia of sugerencias(); track sugerencia) {
+    <button type="button" class="sugerencia-item" (mousedown)="seleccionarSugerencia(sugerencia); $event.preventDefault()">
+      {{ sugerencia }}
+    </button>
+    }
+  </div>
+  }
+</div>

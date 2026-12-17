@@ -1,0 +1,21 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="avatar fs-60 avatar-img-size flex-shrink-0">
+        <span class="avatar-title rounded-circle fs-24" [class]="claseAvatar">
+          <app-icon [icon]="icono"></app-icon>
+        </span>
+      </div>
+      <div class="text-end">
+        <h3 class="mb-2 fw-normal">
+          @if (esNumero) {
+          <span [countUp]="valorNumero" [countUpOptions]="{ decimalPlaces: 0 }"></span>
+          } @else {
+          <span>{{ valor }}</span>
+          }
+        </h3>
+        <p class="mb-0 text-muted">{{ titulo }}</p>
+      </div>
+    </div>
+  </div>
+</div>

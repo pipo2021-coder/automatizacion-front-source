@@ -1,0 +1,542 @@
+<app-page-breadcrumb title="Editor de línea gráfica" subtitle="Administración" />
+
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        <ul class="nav nav-pills gap-1 flex-grow-1">
+          @for (f of formatos; track f) {
+            <li class="nav-item">
+              <button
+                type="button"
+                class="nav-link py-1 px-2"
+                [class.active]="formato() === f"
+                (click)="cambiarFormato(f)">
+                {{ f }}
+              </button>
+            </li>
+          }
+        </ul>
+
+        <!-- ngbDropdown, NO data-bs-toggle: este proyecto usa @ng-bootstrap y
+             NO carga el JavaScript de Bootstrap (window.bootstrap es
+             undefined). Con el atributo suelto el menú no abre nunca — los
+             dos desplegables del editor estuvieron muertos hasta que un
+             usuario reportó que "agregar capa no funciona". -->
+        <div class="dropdown" ngbDropdown placement="bottom-end">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm dropdown-toggle"
+            ngbDropdownToggle
+            [disabled]="copiando() || !documento()">
+            Copiar desde
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
+            @for (f of formatos; track f) {
+              @if (f !== formato()) {
+                <li>
+                  <button class="dropdown-item" type="button" (click)="copiarDesde(f)">
+                    {{ f }}
+                  </button>
+                </li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            title="Ctrl+Z"
+            [disabled]="!puedeDeshacer()"
+            title="Deshacer (Ctrl+Z)"
+            (click)="deshacerCambio()">
+            ↶ deshacer
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            title="Ctrl+Shift+Z"
+            [disabled]="!puedeRehacer()"
+            title="Rehacer (Ctrl+Shift+Z)"
+            (click)="rehacerCambio()">
+            ↷ rehacer
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          [disabled]="previsualizando() || guardando() || !documento()"
+          title="Renderiza lo último GUARDADO: si tenés cambios sin guardar, no van a aparecer"
+          (click)="previsualizar()">
+          @if (previsualizando()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Previsualizar lo guardado
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="guardando() || !documento()"
+          (click)="guardar()">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Guardar
+        </button>
+      </div>
+
+      <div class="card-body">
+        @if (selloEdicion()) {
+          <div class="alert alert-info py-2 small">
+            Editado a mano el {{ selloEdicion() | date: 'dd/MM/yyyy HH:mm' }}.
+            El <code>.zip</code> ya no rearma este formato.
+          </div>
+        }
+
+        @if (error()) {
+          <div class="alert alert-danger py-2 small">{{ error() }}</div>
+        }
+        @if (aviso()) {
+          <div class="alert alert-success py-2 small">{{ aviso() }}</div>
+        }
+
+        @if (cargando()) {
+          <div class="text-center py-5">
+            <span class="spinner-border"></span>
+          </div>
+        } @else if (documento(); as doc) {
+          <div class="row g-3">
+            <!-- Lienzo -->
+            <div class="col-lg-6">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="text-muted small font-monospace flex-grow-1">
+                  lienzo canónico {{ doc.canonical_width }}×{{ doc.canonical_height }}
+                  · en pantalla {{ anchoLienzoPx() }}×{{ altoLienzoPx() }}
+                </span>
+
+                <div class="btn-group btn-group-sm" role="group">
+                  <button type="button" class="btn btn-outline-secondary" (click)="zoom(1 / 1.25)">
+                    −
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="ajustarAVentana()">
+                    ajustar
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="zoomCien()">
+                    100%
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="zoom(1.25)">
+                    +
+                  </button>
+                </div>
+                <span class="text-muted small font-monospace">{{ porcentajeZoom() }}%</span>
+              </div>
+
+              <div class="overflow-auto">
+              <div
+                class="position-relative border rounded overflow-hidden bg-dark-subtle mx-auto"
+                [style.width.px]="anchoLienzoPx()"
+                [style.height.px]="altoLienzoPx()"
+                (mousemove)="moverArrastre($event); moverRedimension($event)"
+                (mouseup)="terminarArrastre(); terminarRedimension()"
+                (mouseleave)="terminarArrastre(); terminarRedimension()">
+                @for (g of guiasX(); track g) {
+                  <div
+                    class="position-absolute bg-info opacity-75"
+                    style="top: 0; bottom: 0; width: 1px; z-index: 3"
+                    [style.left.px]="guiaPx(g)"></div>
+                }
+                @for (g of guiasY(); track g) {
+                  <div
+                    class="position-absolute bg-info opacity-75"
+                    style="left: 0; right: 0; height: 1px; z-index: 3"
+                    [style.top.px]="guiaPx(g)"></div>
+                }
+
+                @for (capa of doc.capas; track capa.id) {
+                  @if (capa.visible) {
+                    <div
+                      class="position-absolute"
+                      [class.border]="seleccionadaId() === capa.id"
+                      [class.border-primary]="seleccionadaId() === capa.id"
+                      [style.left.px]="cajaDibujada(capa).x + desplazamientoX(capa)"
+                      [style.top.px]="cajaDibujada(capa).y + desplazamientoY(capa)"
+                      [style.width.px]="cajaDibujada(capa).w"
+                      [style.height.px]="cajaDibujada(capa).h"
+                      [style.opacity]="capa.opacidad ?? 1"
+                      [style.transform]="cssRotacion(capa)"
+                      [style.filter]="cssSombra(capa)"
+                      [style.cursor]="capa.bloqueada ? 'not-allowed' : 'move'"
+                      (mousedown)="empezarArrastre(capa, $event)"
+                      (click)="seleccionar(capa.id)">
+                      @if (seleccionadaId() === capa.id && !capa.bloqueada) {
+                        @for (t of tiradores; track t) {
+                          <span
+                            class="tirador"
+                            [class]="'tirador tirador-' + t"
+                            [title]="
+                              capa.tipo === 'imagen'
+                                ? 'Redimensionar ESCALA el arte, no lo recorta'
+                                : 'Redimensionar'
+                            "
+                            (mousedown)="empezarRedimension(capa, t, $event)"></span>
+                        }
+                      }
+
+                      @switch (capa.tipo) {
+                        @case ('imagen') {
+                          <!-- Sin overflow:hidden A PROPÓSITO: una capa
+                               imagen ubica y escala, pero no recorta. Cortarla
+                               acá mostraría algo que el render no hace. -->
+                          @if (urlPieza(capa)) {
+                            <img
+                              [src]="urlPieza(capa)"
+                              [alt]="capa.nombre"
+                              class="w-100 h-100"
+                              [style.object-fit]="capa.ajuste === 'estirar' ? 'fill' : 'contain'" />
+                          } @else if (piezaFaltante(capa)) {
+                            <!-- No es decorativo: el archivo de esta capa no
+                                 se pudo bajar (no existe, o cae fuera del
+                                 volumen compartido). Decirlo es la diferencia
+                                 entre "el editor está roto" y "esta capa
+                                 apunta a un archivo que no está". -->
+                            <div
+                              class="w-100 h-100 border border-warning border-dashed d-flex align-items-center justify-content-center text-center p-1">
+                              <span class="text-warning lh-1" style="font-size: 10px">
+                                {{ capa.nombre }}: no se pudo cargar su archivo
+                              </span>
+                            </div>
+                          } @else {
+                            <!-- En vuelo. -->
+                            <div class="w-100 h-100 border border-secondary border-dashed opacity-50"></div>
+                          }
+                        }
+                        @case ('contenido') {
+                          <div
+                            class="w-100 h-100 d-flex align-items-center justify-content-center border border-2 border-dashed text-muted small">
+                            acá va el video
+                          </div>
+                        }
+                        @case ('forma') {
+                          <div
+                            class="w-100 h-100"
+                            [style.background]="cssRelleno($any(capa).relleno)"
+                            [style.border-radius.px]="radioPx(capa)"></div>
+                        }
+                        @default {
+                          <!-- Capas de texto: las líneas y el tamaño salen de
+                               /medir, del backend. El editor NO envuelve
+                               texto por su cuenta — ver regla 2. El color, la
+                               placa, el halo, el anclaje y la alineación sí
+                               son de la capa: son los que hacen que esto se
+                               parezca a la pieza y no a texto sobre gris. -->
+                          <div
+                            class="w-100 h-100 d-flex flex-column overflow-hidden"
+                            [style.justify-content]="anclaAbajo(capa) ? 'flex-end' : 'flex-start'"
+                            [style.align-items]="justificadoDe(capa)">
+                            @for (linea of lineasDe(capa); track $index) {
+                              <!-- La placa del render es POR LÍNEA (cada una
+                                   se rasteriza del ancho de su propio texto
+                                   más el pad), así que cada línea lleva su
+                                   propio fondo. -->
+                              <div [style]="estiloLinea(capa)">{{ lineaDibujada(capa, linea) }}</div>
+                            } @empty {
+                              <div class="w-100 h-100 border border-dashed border-info opacity-50"></div>
+                            }
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                }
+              </div>
+
+              </div>
+
+              <p class="text-muted small mt-2 mb-0">
+                Los colores, los efectos y la tipografía son reales. El corte
+                de línea lo mide el backend — la verdad es el render.
+              </p>
+              @if (hayMedicionDesactualizada()) {
+                <div class="alert alert-info py-2 small mt-2 mb-0">
+                  Cambiaste el tamaño, la fuente o la caja de un texto:
+                  <strong>lo que ves dibujado sigue siendo la versión
+                  guardada</strong>. El backend mide contra la capa guardada,
+                  así que hay que <strong>Guardar</strong> para ver el tamaño y
+                  el corte nuevos.
+                </div>
+              }
+
+              <div class="mt-3">
+                <label class="form-label small mb-1">Titular de prueba</label>
+                <input
+                  type="text"
+                  class="form-control form-control-sm"
+                  [ngModel]="textoTitulo()"
+                  (ngModelChange)="textoTitulo.set($event); pedirMedicion()" />
+
+                <label class="form-label small mb-1 mt-2">Bajada de prueba</label>
+                <textarea
+                  rows="3"
+                  class="form-control form-control-sm"
+                  [ngModel]="textoBajada()"
+                  (ngModelChange)="textoBajada.set($event); pedirMedicion()"></textarea>
+
+                <label class="form-label small mb-1 mt-2">Categoría de prueba (chip)</label>
+                <input
+                  type="text"
+                  class="form-control form-control-sm"
+                  [ngModel]="textoChip()"
+                  (ngModelChange)="textoChip.set($event); pedirMedicion()" />
+
+                <p class="text-muted small mb-0 mt-1">
+                  Cada zona se mide con su propio texto. El corte de líneas y
+                  el tamaño los decide el backend con la fuente real, no el
+                  navegador.
+                  @if (midiendo()) { <span class="ms-1">midiendo…</span> }
+                </p>
+              </div>
+
+              @if (previewUrl(); as url) {
+                <div class="mt-3">
+                  <h6 class="mb-1">Render real</h6>
+                  <img [src]="url" alt="Previsualización del formato" class="img-fluid border rounded" />
+                </div>
+              }
+            </div>
+
+            <!-- Lista de capas -->
+            <div class="col-lg-6">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <h5 class="mb-0 flex-grow-1">Capas</h5>
+                <div class="dropdown" ngbDropdown placement="bottom-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary dropdown-toggle"
+                    ngbDropdownToggle>
+                    + Agregar capa
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
+                    @for (t of tiposAgregables; track t.tipo) {
+                      <li>
+                        <button class="dropdown-item" type="button" (click)="agregarCapa(t.tipo)">
+                          {{ t.etiqueta }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+              <p class="text-muted small">
+                El número gris es el <strong>orden de dibujo</strong>: la
+                <code>1</code> se dibuja primero y queda al fondo; la
+                <code>{{ totalCapas() }}</code> se dibuja última y queda encima
+                de todo. Por eso la lista va al revés que el número: arriba en
+                la lista es arriba en la pieza. Arrastrá para reordenar, o usá
+                ▲▼. Se agregan y se borran libremente — las que vinieron son
+                solo un punto de partida.
+              </p>
+
+              <div class="list-group" cdkDropList (cdkDropListDropped)="soltarCapa($event)">
+                @for (capa of capasParaLista(); track capa.id) {
+                  <div
+                    cdkDrag
+                    class="list-group-item d-flex align-items-center gap-2 py-2"
+                    [class.active]="seleccionadaId() === capa.id"
+                    role="button"
+                    (click)="seleccionar(capa.id)">
+                    <span
+                      class="badge bg-body-secondary text-body font-monospace"
+                      [title]="
+                        'Se dibuja ' + ordenDeDibujo(capa) + '.º de ' + totalCapas() +
+                        ' — cuanto más alto el número, más arriba queda en la pieza'
+                      ">
+                      {{ ordenDeDibujo(capa) }}
+                    </span>
+                    <span
+                      class="badge font-monospace d-inline-flex align-items-center gap-1"
+                      [class]="'badge font-monospace d-inline-flex align-items-center gap-1 ' + claseDeTipo(capa.tipo)">
+                      <span aria-hidden="true">{{ iconoDeTipo(capa.tipo) }}</span>
+                      {{ capa.tipo }}
+                    </span>
+                    <span class="flex-grow-1 text-truncate">{{ capa.nombre }}</span>
+                    @if (medicionDesactualizada(capa)) {
+                      <!-- `/medir` recibe solo { capaId, texto } y lee la capa
+                           del documento GUARDADO, así que el texto dibujado
+                           sigue siendo el de la versión anterior. Decirlo es
+                           la diferencia entre "el editor ignoró mi cambio" y
+                           "falta guardar para verlo". -->
+                      <span
+                        class="badge bg-info-subtle text-info-emphasis"
+                        title="El tamaño y el corte que ves son los de la última versión guardada: el backend mide la capa guardada, no la que estás editando. Guardá para verlo.">
+                        sin medir
+                      </span>
+                    }
+                    @if (fueAchicada(capa)) {
+                      <!-- El backend achica la fuente cuando el texto no entra
+                           en el alto disponible. Ese dato venía en /medir y se
+                           tiraba: subir el tamaño y no ver ningún cambio, sin
+                           explicación, era el resultado. -->
+                      <span
+                        class="badge bg-warning-subtle text-warning-emphasis"
+                        [title]="
+                          'El titular de prueba no entra en esta caja: el render va a dibujarlo a ' +
+                          tamanoAchicadoCanonico(capa) + ' en vez de ' + tamanoPedido(capa) +
+                          '. Agrandá la caja o bajá el tamaño.'
+                        ">
+                        achicada
+                      </span>
+                    }
+                    <span class="font-monospace small text-muted d-none d-xl-inline">
+                      {{ capa.x }},{{ capa.y }} · {{ capa.w }}×{{ capa.h }}
+                    </span>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link p-0 px-1"
+                      [disabled]="capa.tipo === 'contenido'"
+                      [title]="capa.tipo === 'contenido' ? 'La capa de contenido no se puede ocultar' : (capa.visible ? 'Ocultar' : 'Mostrar')"
+                      (click)="alternarVisible(capa); $event.stopPropagation()">
+                      {{ capa.visible ? '👁' : '🚫' }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link p-0 px-1"
+                      [title]="capa.bloqueada ? 'Desbloquear' : 'Bloquear'"
+                      (click)="alternarBloqueada(capa); $event.stopPropagation()">
+                      {{ capa.bloqueada ? '🔒' : '🔓' }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link p-0 px-1"
+                      title="Subir (la tapa a las de abajo)"
+                      (click)="moverEnPila(capa, 1); $event.stopPropagation()">
+                      ▲
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link p-0 px-1"
+                      title="Bajar"
+                      (click)="moverEnPila(capa, -1); $event.stopPropagation()">
+                      ▼
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link p-0 px-1"
+                      title="Duplicar"
+                      (click)="duplicarCapa(capa); $event.stopPropagation()">
+                      ⧉
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link text-danger p-0 px-1"
+                      [disabled]="motivoNoBorrable(capa) !== null"
+                      [title]="motivoNoBorrable(capa) ?? 'Borrar capa'"
+                      (click)="borrarCapa(capa); $event.stopPropagation()">
+                      🗑
+                    </button>
+                  </div>
+                }
+              </div>
+
+              <div class="card mt-3">
+                <div class="card-body py-2">
+                  <h6 class="mb-2">Piezas de esta página</h6>
+                  <input
+                    type="file"
+                    class="form-control form-control-sm mb-2"
+                    accept=".svg,.png,.jpg,.jpeg,.webp"
+                    [disabled]="subiendoPieza()"
+                    (change)="subirPieza($event)" />
+                  @if (piezas().length === 0) {
+                    <p class="text-muted small mb-0">Todavía no hay piezas subidas.</p>
+                  } @else {
+                    <ul class="list-unstyled mb-0 small">
+                      @for (pieza of piezas(); track pieza.id) {
+                        <li class="d-flex align-items-center gap-2 py-1">
+                          <span class="text-truncate flex-grow-1" [title]="pieza.nombre_original">
+                            {{ pieza.nombre_original }}
+                          </span>
+                          @if (pieza.ancho) {
+                            <span class="text-muted font-monospace">{{ pieza.ancho }}×{{ pieza.alto }}</span>
+                          }
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-link text-danger p-0 px-1"
+                            title="Borrar pieza"
+                            (click)="borrarPieza(pieza)">
+                            ✕
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </div>
+
+              @if (seleccionada(); as sel) {
+                <div class="card mt-3">
+                  <div class="card-body py-2">
+                    <app-panel-geometria
+                      [capa]="sel"
+                      (cambio)="actualizarCapa(sel.id, $event)" />
+
+                    @if (esGrafica(sel)) {
+                      <app-panel-grafica
+                        [capa]="sel"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                    @if (sel.tipo === 'forma') {
+                      <app-panel-forma
+                        [capa]="sel"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                    @if (sel.tipo === 'texto_fijo') {
+                      <app-panel-texto-fijo
+                        [capa]="sel"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                    @if (sel.tipo === 'contenido') {
+                      <app-panel-contenido
+                        [capa]="sel"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                    @if (sel.tipo === 'imagen') {
+                      <app-panel-imagen
+                        [capa]="sel"
+                        [piezas]="piezas()"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                    @if (sel.tipo === 'titulo' || sel.tipo === 'bajada' || sel.tipo === 'chip') {
+                      <app-panel-zona-texto
+                        [capa]="sel"
+                        [fuentes]="fuentes()"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                    @if (sel.tipo === 'chip') {
+                      <app-panel-chip
+                        [capa]="sel"
+                        (cambio)="actualizarCapa(sel.id, $event)" />
+                    }
+
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

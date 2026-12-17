@@ -1,0 +1,78 @@
+<div class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-xxl-8 col-lg-10">
+        <div class="text-center mb-4">
+          <a routerLink="/">
+            <img src="assets/images/logo-black.svg" alt="logo" height="28" class="logo-dark" />
+            <img src="assets/images/logo.svg" alt="logo" height="28" class="logo-light" />
+          </a>
+        </div>
+
+        <div class="card">
+          <div class="card-body p-4 p-lg-5">
+            <h2 class="fw-bold mb-1">Política de privacidad de {{ name }}</h2>
+            <p class="text-muted mb-4">Última actualización: julio de 2026</p>
+
+            <p>
+              {{ name }} es una herramienta interna de {{ author }} para generar automáticamente piezas de video/imagen
+              con línea gráfica y publicarlas en las páginas de Facebook e Instagram que administra el negocio. Esta
+              política describe qué información maneja la aplicación y cómo la usa.
+            </p>
+
+            <h4 class="fw-semibold mt-4">1. Información que recopilamos</h4>
+            <p>{{ name }} maneja dos tipos de datos:</p>
+            <ul>
+              <li>
+                <strong>Cuenta de usuario interno:</strong> nombre y correo electrónico de las personas del equipo que
+                usan la herramienta, para autenticación y control de acceso (roles admin/regular). No se recopila
+                información de visitantes ni del público general.
+              </li>
+              <li>
+                <strong>Datos de páginas de Facebook/Instagram administradas por el negocio:</strong> identificador de
+                página, token de acceso de página y contenido de las publicaciones (video/imagen, descripción,
+                hashtags) que el propio equipo sube para publicar. No se accede a datos de usuarios finales de esas
+                páginas (seguidores, comentarios, mensajes).
+              </li>
+            </ul>
+
+            <h4 class="fw-semibold mt-4">2. Permisos de Meta que utilizamos</h4>
+            <p>La integración con la API de Meta (Facebook/Instagram) se usa exclusivamente para que el propio negocio
+              publique contenido en sus propias páginas:</p>
+            <ul>
+              <li><code>pages_show_list</code> / <code>business_management</code> — identificar las páginas que administra el negocio.</li>
+              <li><code>pages_read_engagement</code> — leer el estado de las publicaciones ya hechas por el negocio.</li>
+              <li><code>pages_manage_posts</code> — publicar videos, fotos y reels en nombre de la página.</li>
+              <li><code>instagram_basic</code> / <code>instagram_content_publish</code> — publicar en la cuenta de Instagram vinculada a la página.</li>
+            </ul>
+            <p>Estos permisos se usan únicamente para el caso de uso "administrar todos los aspectos de tu página" y
+              "administrar mensajes y contenido en Instagram" del propio negocio — {{ name }} no publica en páginas de
+              terceros ni comparte estos datos con nadie fuera del equipo.</p>
+
+            <h4 class="fw-semibold mt-4">3. Cómo usamos la información</h4>
+            <p>Los datos se usan exclusivamente para operar la herramienta: renderizar el contenido, hacer seguimiento
+              del estado de cada publicación y mostrar el historial de trabajos al equipo. No vendemos ni compartimos
+              esta información con terceros.</p>
+
+            <h4 class="fw-semibold mt-4">4. Almacenamiento y seguridad</h4>
+            <p>Los datos se almacenan en una base de datos privada del negocio, con acceso restringido por
+              autenticación. Los tokens de acceso a Meta se guardan del lado del servidor y nunca se exponen al
+              navegador.</p>
+
+            <h4 class="fw-semibold mt-4">5. Eliminación de datos</h4>
+            <p>Cualquier persona del equipo puede solicitar la eliminación de su cuenta y datos asociados, o la
+              desconexión de una página de Facebook/Instagram, escribiendo a
+              <a href="mailto:contacto&#64;tudominio.com">contacto&#64;tudominio.com</a>. Procesamos estas solicitudes en un plazo
+              máximo de 30 días.</p>
+
+            <h4 class="fw-semibold mt-4">6. Contacto</h4>
+            <p>Para consultas sobre esta política, escribir a
+              <a href="mailto:contacto&#64;tudominio.com">contacto&#64;tudominio.com</a>.</p>
+          </div>
+        </div>
+
+        <p class="text-center text-muted mt-4 mb-0">© {{ currentYear }} {{ name }} — by <span class="fw-semibold">{{ author }}</span></p>
+      </div>
+    </div>
+  </div>
+</div>

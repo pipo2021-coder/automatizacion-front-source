@@ -1,0 +1,343 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Nueva nota de prensa" subTitle="Notas de prensa" />
+
+  <div class="row justify-content-center">
+    <div class="col-xl-8">
+      <form (ngSubmit)="onSubmit()">
+        <div class="card">
+          <div class="card-header d-block">
+            <h4 class="card-title mb-1">Contenido</h4>
+            <p class="text-muted mb-2">Título y cuerpo de la nota que se va a publicar en cada sitio WordPress.</p>
+            <div class="alert alert-info d-flex align-items-start gap-2 mb-0 py-2">
+              <app-icon icon="sparkles" class="mt-1 flex-shrink-0"></app-icon>
+              <span class="fs-xs">
+                Al publicar, cada página recibe su propia versión de este texto, reescrita con la voz de ese medio. Lo que escribas aquí es la base;
+                si la reescritura falla para alguna página, esa página publica tu texto tal cual.
+              </span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="mb-3">
+              <label for="titulo" class="form-label">Título <span class="text-danger">*</span></label>
+              <input
+                id="titulo"
+                name="titulo"
+                type="text"
+                class="form-control"
+                [ngModel]="titulo()"
+                (ngModelChange)="titulo.set($event)"
+                placeholder="Título de la nota"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="cuerpo" class="form-label">Cuerpo <span class="text-danger">*</span></label>
+              <textarea
+                id="cuerpo"
+                name="cuerpo"
+                class="form-control"
+                rows="10"
+                [ngModel]="cuerpo()"
+                (ngModelChange)="cuerpo.set($event)"
+                placeholder="Escribe la nota en texto plano..."
+              ></textarea>
+              <div class="form-text text-muted">
+                Texto plano — no acepta HTML. Deja un renglón en blanco entre párrafos para separarlos.
+              </div>
+            </div>
+
+            <div class="mb-0">
+              <label for="extracto" class="form-label">Extracto</label>
+              <textarea
+                id="extracto"
+                name="extracto"
+                class="form-control"
+                rows="3"
+                [ngModel]="extracto()"
+                (ngModelChange)="extracto.set($event)"
+                placeholder="Bajada o resumen corto (opcional)..."
+              ></textarea>
+              <div class="form-text text-muted">
+                Opcional. Si lo dejas vacío, WordPress genera uno automático truncando el cuerpo; con un cuerpo corto puede salir idéntico al cuerpo entero.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header d-block">
+            <h4 class="card-title mb-1">Categoría e imagen destacada</h4>
+            <p class="text-muted mb-0">La categoría es la misma taxonomía en los sitios WordPress configurados.</p>
+          </div>
+
+          <div class="card-body">
+            <div class="mb-3">
+              <label for="categoria" class="form-label">Categoría</label>
+              <select
+                id="categoria"
+                name="categoria"
+                class="form-select"
+                [ngModel]="categoriaSlug()"
+                (ngModelChange)="categoriaSlug.set($event)"
+              >
+                @for (categoria of categorias; track categoria.slug) {
+                <option [value]="categoria.slug">{{ categoria.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="mb-0">
+              <label class="form-label">Imágenes destacadas <span class="text-danger">*</span></label>
+
+              @if (imagenes().length < maxImagenes) {
+              <div
+                class="dropzone dropzone-container"
+                (click)="fileInput.click()"
+                (drop)="onDrop($event)"
+                (dragover)="onDragOver($event)"
+              >
+                <div class="dz-message needsclick">
+                  <div class="avatar-lg mx-auto my-3">
+                    <span class="avatar-title bg-info-subtle text-info rounded-circle">
+                      <app-icon icon="image" class="fs-24"></app-icon>
+                    </span>
+                  </div>
+                  <h4 class="mb-2">
+                    @if (imagenes().length) { Agrega más imágenes o haz clic para elegirlas. } @else { Arrastra las imágenes aquí o haz clic para
+                    subirlas. }
+                  </h4>
+                  <p class="text-muted fst-italic mb-3">.png/.jpg/.jpeg/.webp, máx. 10MB cada una, hasta {{ maxImagenes }} imágenes.</p>
+                  <button type="button" class="btn btn-sm shadow btn-default">Elegir imágenes</button>
+                </div>
+              </div>
+              }
+
+              <input
+                #fileInput
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                hidden
+                (change)="onFileSelected($event)"
+              />
+
+              @if (rechazos().length) {
+              <div class="alert alert-warning alert-dismissible mt-3 mb-0">
+                <strong>No se agregaron {{ rechazos().length }} archivo(s):</strong>
+                <ul class="mb-0 mt-1 ps-3">
+                  @for (rechazo of rechazos(); track rechazo.nombre) {
+                  <li>{{ rechazo.nombre }} — {{ rechazo.motivo }}</li>
+                  }
+                </ul>
+                <button type="button" class="btn-close" (click)="descartarRechazos()"></button>
+              </div>
+              }
+
+              @if (imagenes().length) {
+              <div class="d-flex align-items-center justify-content-between mt-3 mb-2">
+                <span class="fw-semibold">{{ imagenes().length }} de {{ maxImagenes }} imágenes</span>
+                <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0" (click)="quitarTodasLasImagenes()">
+                  Quitar todas
+                </button>
+              </div>
+
+              @if (imagenes().length > 1) {
+              <p class="text-muted fs-xs">
+                Se reparten entre las páginas elegidas: la primera página usa la imagen 1, la segunda la imagen 2, y así hasta volver a empezar.
+              </p>
+              }
+
+              <div class="row g-2">
+                @for (imagen of imagenes(); track imagen.name + imagen.size; let i = $index) {
+                <div class="col-6 col-md-4 col-xl-3">
+                  <div class="card mb-0 border h-100">
+                    <div class="p-2 d-flex align-items-center gap-2">
+                      @if (previewUrls()[i]; as url) {
+                      <img [src]="url" [alt]="imagen.name" class="avatar-sm rounded object-fit-cover flex-shrink-0" />
+                      }
+                      <div class="flex-grow-1 min-width-0">
+                        <span class="d-block text-truncate fs-xs fw-semibold" [title]="imagen.name">{{ imagen.name }}</span>
+                        <span class="text-muted fs-xs">{{ formatFileSize(imagen.size) }}</span>
+                        <span class="badge bg-light text-muted d-block mt-1">{{ etiquetaReparto(i) }}</span>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-icon btn-link text-danger flex-shrink-0"
+                        [title]="'Quitar ' + imagen.name"
+                        (click)="quitarImagen(i)"
+                      >
+                        <app-icon icon="x"></app-icon>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                }
+              </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <div>
+              <h4 class="card-title mb-1">Páginas</h4>
+              <p class="text-muted mb-0">Elige a qué sitios WordPress publicar la nota.</p>
+            </div>
+          </div>
+
+          <div class="card-body">
+            @if (loadingPaginas()) {
+            <div class="d-flex align-items-center gap-2 text-muted">
+              <span class="spinner-border spinner-border-sm"></span>
+              <span>Cargando páginas...</span>
+            </div>
+            } @else if (paginasError()) {
+            <div class="alert alert-danger mb-0">{{ paginasError() }}</div>
+            } @else if (paginas().length === 0) {
+            <p class="text-muted mb-0">No hay páginas con sitio WordPress configurado todavía.</p>
+            } @else {
+            <app-filtro-regiones
+              [regiones]="regionesDisponibles()"
+              [seleccionadas]="regionesSeleccionadas()"
+              (seleccionadasChange)="regionesSeleccionadas.set($event)"
+            />
+
+            @if (paginasFiltradas().length === 0) {
+            <p class="text-muted mb-0">Ninguna página en las regiones elegidas.</p>
+            } @else {
+            <div class="form-check d-flex align-items-center gap-2 border-bottom pb-2 mb-1">
+              <input
+                type="checkbox"
+                class="form-check-input mt-0"
+                id="seleccionar-todas"
+                [checked]="todasSeleccionadas()"
+                (change)="toggleTodas($any($event.target).checked)"
+              />
+              <label class="form-check-label fw-semibold" for="seleccionar-todas">Seleccionar todas</label>
+              <span class="text-muted fs-xs ms-auto">{{ selectedPaginaIds().size }} de {{ paginasFiltradas().length }} seleccionadas</span>
+            </div>
+
+            <div class="list-group list-group-flush">
+              @for (pagina of paginasFiltradas(); track pagina._id) {
+              <div class="list-group-item px-0">
+                <div class="form-check d-flex align-items-center gap-2">
+                  <input
+                    type="checkbox"
+                    class="form-check-input mt-0"
+                    [id]="'pagina-' + pagina._id"
+                    [checked]="isSelected(pagina._id)"
+                    (change)="togglePagina(pagina._id, $any($event.target).checked)"
+                  />
+                  <app-pagina-avatar [fbPageId]="pagina.fb_page_id" [nombre]="pagina.nombre" [size]="28" />
+                  <label class="form-check-label flex-grow-1" [for]="'pagina-' + pagina._id">
+                    <span class="fw-semibold">{{ pagina.nombre }}</span>
+                    @if (pagina.region) {
+                    <span class="badge bg-light text-muted ms-1">{{ pagina.region }}</span>
+                    }
+                    @if (pagina.wordpress_url) {
+                    <span class="text-muted fs-xs d-block">{{ pagina.wordpress_url }}</span>
+                    }
+                  </label>
+                </div>
+              </div>
+              }
+            </div>
+            }
+            }
+          </div>
+        </div>
+
+        @if (programacionHabilitada) {
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="btn-group mb-3" role="group" aria-label="Cuándo publicar">
+              <input
+                type="radio"
+                class="btn-check"
+                id="modo-ahora"
+                name="modo"
+                [checked]="modo() === 'ahora'"
+                (change)="modo.set('ahora')"
+              />
+              <label class="btn btn-outline-primary btn-sm" for="modo-ahora">Publicar ahora</label>
+              <input
+                type="radio"
+                class="btn-check"
+                id="modo-programar"
+                name="modo"
+                [checked]="modo() === 'programar'"
+                (change)="modo.set('programar')"
+              />
+              <label class="btn btn-outline-primary btn-sm" for="modo-programar">Programar</label>
+            </div>
+
+            @if (modo() === 'programar') {
+            <app-ventana-programacion [cantidad]="selectedPaginaIds().size || 1" (ventana)="ventana.set($event)" />
+            }
+          </div>
+        </div>
+        }
+
+        @if (validationError()) {
+        <div class="alert alert-warning">{{ validationError() }}</div>
+        }
+
+        @if (submitError()) {
+        <div class="alert alert-danger">{{ submitError() }}</div>
+        }
+
+        <div class="mb-3">
+          <div class="form-check">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="destacar-portada"
+              name="destacarPortada"
+              [ngModel]="destacarPortada()"
+              (ngModelChange)="destacarPortada.set($event)"
+            />
+            <label class="form-check-label" for="destacar-portada">Va en portada</label>
+          </div>
+          <div class="form-text">Si la marcas, la nota entra al tablero de portada del medio como fijada.</div>
+          @if (destacarPortada()) {
+          <div class="mt-2" style="max-width: 16rem">
+            <label class="form-label fs-xs fw-semibold text-muted" for="posicion-portada">Posición en la portada (opcional)</label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              class="form-control form-control-sm"
+              id="posicion-portada"
+              name="posicionPortada"
+              placeholder="Que la elija el sistema"
+              [ngModel]="posicionPortada()"
+              (ngModelChange)="posicionPortada.set($event ? +$event : null)"
+            />
+            <div class="form-text">1 es el titular principal. Vacío: el sistema le busca lugar.</div>
+          </div>
+          }
+
+        </div>
+
+        <div class="d-flex justify-content-end mb-4">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="submitting() || (programacionHabilitada && modo() === 'programar' && !ventana())"
+          >
+            @if (submitting()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            @if (programacionHabilitada && modo() === 'programar') {
+            Programar en {{ selectedPaginaIds().size }} {{ selectedPaginaIds().size === 1 ? 'medio' : 'medios' }}
+            } @else {
+            Publicar
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

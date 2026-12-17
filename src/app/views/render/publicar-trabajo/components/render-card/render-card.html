@@ -1,0 +1,87 @@
+<div class="card render-card mb-0" [class.render-card--selected]="seleccionado()" (mouseenter)="hover.emit()">
+  <div class="render-card__head d-flex align-items-center flex-wrap gap-3 p-3" style="cursor: pointer" (click)="toggle.emit()">
+    <app-icon [icon]="expandido() ? 'chevron-down' : 'chevron-right'" class="text-muted"></app-icon>
+
+    <app-pagina-avatar [fbPageId]="fbPageId()" [nombre]="nombrePagina()" [size]="52" />
+
+    <div class="flex-grow-1 min-width-0" style="min-width: 8rem">
+      <p class="fw-bold fs-sm mb-0 text-truncate">{{ nombrePagina() }}</p>
+      <p class="text-muted fs-xxs mb-0 text-capitalize">{{ tipoTrabajo() }} · {{ render().estado }}</p>
+    </div>
+
+    <div class="d-flex gap-2 flex-shrink-0 ms-auto">
+      @if (render().plataforma; as red) {
+      <!-- Card de una sola red (modo directo): solo su propio chip, sin
+           mezclar el estado de la otra red (esa vive en su propia card). -->
+      @if (destinoDeSuRed(); as d) {
+      <span class="chip" [ngClass]="red === 'facebook' ? 'chip--fb' : 'chip--ig'">
+        <span class="dot" [ngClass]="'dot--' + d.estado"></span>
+        {{ red === 'facebook' ? 'Facebook' : 'Instagram' }}
+      </span>
+      }
+      } @else {
+      @if (destinoFacebook(); as d) {
+      <span class="chip chip--fb">
+        <span class="dot" [ngClass]="'dot--' + d.estado"></span>
+        Facebook
+      </span>
+      }
+      @if (destinoInstagram(); as d) {
+      <span class="chip chip--ig">
+        <span class="dot" [ngClass]="'dot--' + d.estado"></span>
+        Instagram
+      </span>
+      } @else {
+      <span class="chip chip--off">Instagram no disponible</span>
+      }
+      }
+    </div>
+  </div>
+
+  @if (expandido()) {
+  <div class="render-card__body border-top p-3">
+    <div class="d-flex justify-content-end gap-2 mb-2">
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!hayProgramables()" (click)="programarRender.emit()">
+        <app-icon icon="clock" class="me-1"></app-icon>Programar render
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="!hayPublicables()" (click)="publicarRender.emit()">Publicar render</button>
+    </div>
+    @for (destino of destinos(); track destino._id) {
+    <app-platform-row
+      [destino]="destino"
+      [tipoTrabajo]="tipoTrabajo()"
+      [procesando]="procesandoIds().has(destino._id)"
+      [ahora]="ahora()"
+      (toggleIncluido)="cambiarDestino.emit({ destinoId: destino._id, cambios: { incluido: !destino.incluido } })"
+      (cambiarTipo)="cambiarDestino.emit({ destinoId: destino._id, cambios: { tipo_publicacion: $event } })"
+      (publicar)="publicarDestino.emit(destino._id)"
+      (reintentar)="reintentarDestino.emit(destino._id)"
+      (eliminar)="eliminarDestino.emit(destino._id)"
+      (programar)="programarDestino.emit(destino._id)"
+      (publicarAhora)="publicarAhoraDestino.emit(destino._id)"
+      (reprogramar)="reprogramarDestino.emit(destino._id)"
+      (cancelarProgramacion)="cancelarProgramacionDestino.emit(destino._id)"
+    />
+    }
+
+    <div class="row g-3 mt-1 pt-3 border-top">
+      <div class="col-md-6">
+        <label class="form-label fs-xxs fw-semibold text-muted">Caption de este render</label>
+        <textarea
+          class="form-control form-control-sm"
+          rows="2"
+          [ngModel]="captionLocal()"
+          (ngModelChange)="captionLocal.set($event)"
+          (focus)="onFocusCaption()"
+          (blur)="onBlurCaption()"
+        ></textarea>
+        <p class="text-muted fs-xxs mt-1 mb-0">Hereda el compartido — editar lo desvincula.</p>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fs-xxs fw-semibold text-muted">Hashtags de este render</label>
+        <app-hashtags-input [value]="hashtagsLocal()" (cambio)="onCambiarHashtags($event)" />
+      </div>
+    </div>
+  </div>
+  }
+</div>

@@ -1,0 +1,211 @@
+<div class="container-fluid">
+  <app-page-breadcrumb [title]="esEdicion() ? 'Editar columna' : 'Nueva columna'" subTitle="Columnas de opinión" />
+
+  @if (cargando()) {
+  <div class="d-flex align-items-center gap-2 text-muted p-3">
+    <span class="spinner-border spinner-border-sm"></span>
+    Cargando la columna…
+  </div>
+  } @else {
+  <div class="row">
+    <div class="col-lg-8">
+      @if (bloqueadoPorPublicacion()) {
+      <div class="alert alert-warning">
+        No se puede editar mientras se está publicando en un medio. Vuelve en unos minutos.
+      </div>
+      } @if (error()) {
+      <div class="alert alert-danger">{{ error() }}</div>
+      }
+
+      <div class="card">
+        <div class="card-header">
+          <h4 class="card-title mb-0">{{ esEdicion() ? 'Editar columna' : 'Nueva columna' }}</h4>
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label" for="columna-titulo">Título <span class="text-danger">*</span></label>
+            <input
+              id="columna-titulo"
+              type="text"
+              class="form-control"
+              [ngModel]="titulo()"
+              (ngModelChange)="titulo.set($event)"
+              [disabled]="bloqueadoPorPublicacion()"
+              placeholder="Una ley que nadie leyó"
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Cuerpo <span class="text-danger">*</span></label>
+            <app-editor-columna
+              [value]="cuerpoHtml()"
+              (valueChange)="cuerpoHtml.set($event)"
+              [deshabilitado]="bloqueadoPorPublicacion()"
+            />
+            <div class="form-text">
+              Solo se conservan los formatos de la barra: subtítulos, negrita, itálica, listas, cita y enlaces. Lo demás
+              el sitio lo descarta.
+            </div>
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label" for="columna-extracto">Bajada</label>
+            <textarea
+              id="columna-extracto"
+              class="form-control"
+              rows="2"
+              [ngModel]="extracto()"
+              (ngModelChange)="extracto.set($event)"
+              [disabled]="bloqueadoPorPublicacion()"
+            ></textarea>
+            <div class="form-text">Si la dejas vacía, cada sitio usa el comienzo de la columna.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <h4 class="card-title mb-0">Columnista <span class="text-danger">*</span></h4>
+          <button type="button" class="btn btn-sm btn-light" (click)="abrirNuevoColumnista()">+ Nuevo</button>
+        </div>
+        <div class="card-body">
+          <select
+            class="form-select"
+            [ngModel]="columnistaId()"
+            (ngModelChange)="columnistaId.set($event)"
+            [disabled]="bloqueadoPorPublicacion()"
+          >
+            <option value="">Elige un columnista…</option>
+            @for (columnista of columnistasActivos(); track columnista._id) {
+            <option [value]="columnista._id">{{ columnista.nombre }}</option>
+            }
+          </select>
+          <div class="form-text">La columna se publica firmada por esta persona en todos los medios.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h4 class="card-title mb-0">Medios</h4>
+        </div>
+        <div class="card-body">
+          @if (esEdicion()) {
+          <div class="d-flex flex-wrap gap-2">
+            @for (pagina of paginasElegidas(); track pagina._id) {
+            <span class="badge bg-light text-body d-inline-flex align-items-center gap-1">
+              <app-pagina-avatar [fbPageId]="pagina.fb_page_id" [nombre]="pagina.nombre" [size]="20" />
+              {{ pagina.nombre }}
+            </span>
+            }
+          </div>
+          <p class="text-muted fs-xs mb-0 mt-2">Los medios no se pueden cambiar después de crear la columna.</p>
+          } @else if (loadingPaginas()) {
+          <div class="d-flex align-items-center gap-2 text-muted">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Cargando medios…</span>
+          </div>
+          } @else if (paginasError()) {
+          <div class="alert alert-danger mb-0">{{ paginasError() }}</div>
+          } @else if (paginas().length === 0) {
+          <p class="text-muted mb-0">No hay medios con sitio WordPress configurado todavía.</p>
+          } @else {
+          <app-filtro-regiones
+            [regiones]="regionesDisponibles()"
+            [seleccionadas]="regionesSeleccionadas()"
+            (seleccionadasChange)="regionesSeleccionadas.set($event)"
+          />
+
+          @if (paginasFiltradas().length === 0) {
+          <p class="text-muted mb-0">Ningún medio en las regiones elegidas.</p>
+          } @else {
+          <div class="form-check d-flex align-items-center gap-2 border-bottom pb-2 mb-1">
+            <input
+              type="checkbox"
+              class="form-check-input mt-0"
+              id="seleccionar-todas"
+              [checked]="todasSeleccionadas()"
+              (change)="toggleTodas($any($event.target).checked)"
+            />
+            <label class="form-check-label fw-semibold" for="seleccionar-todas">Seleccionar todos</label>
+            <span class="text-muted fs-xs ms-auto">
+              {{ selectedPaginaIds().size }} de {{ paginasFiltradas().length }} elegidos
+            </span>
+          </div>
+
+          <div class="list-group list-group-flush">
+            @for (pagina of paginasFiltradas(); track pagina._id) {
+            <div class="list-group-item px-0">
+              <div class="form-check d-flex align-items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [id]="'pagina-' + pagina._id"
+                  [checked]="isSelected(pagina._id)"
+                  (change)="togglePagina(pagina._id, $any($event.target).checked)"
+                />
+                <app-pagina-avatar [fbPageId]="pagina.fb_page_id" [nombre]="pagina.nombre" [size]="28" />
+                <label class="form-check-label flex-grow-1" [for]="'pagina-' + pagina._id">
+                  <span class="fw-semibold">{{ pagina.nombre }}</span>
+                  @if (pagina.region) {
+                  <span class="badge bg-light text-muted ms-1">{{ pagina.region }}</span>
+                  }
+                </label>
+              </div>
+            </div>
+            }
+          </div>
+          } }
+        </div>
+      </div>
+
+      @if (!esEdicion() && programacionHabilitada) {
+      <div class="card">
+        <div class="card-body">
+          <div class="btn-group mb-3" role="group" aria-label="Cuándo publicar">
+            <input
+              type="radio"
+              class="btn-check"
+              id="col-modo-ahora"
+              name="col-modo"
+              [checked]="modo() === 'ahora'"
+              (change)="modo.set('ahora')"
+            />
+            <label class="btn btn-outline-primary btn-sm" for="col-modo-ahora">Publicar ahora</label>
+            <input
+              type="radio"
+              class="btn-check"
+              id="col-modo-programar"
+              name="col-modo"
+              [checked]="modo() === 'programar'"
+              (change)="modo.set('programar')"
+            />
+            <label class="btn btn-outline-primary btn-sm" for="col-modo-programar">Programar</label>
+          </div>
+
+          @if (modo() === 'programar') {
+          <app-ventana-programacion [cantidad]="selectedPaginaIds().size || 1" (ventana)="ventana.set($event)" />
+          }
+        </div>
+      </div>
+      }
+
+      <div class="d-flex justify-content-end gap-2 mb-4">
+        <a routerLink="/columnas" class="btn btn-light">Cancelar</a>
+        <button type="button" class="btn btn-primary" [disabled]="!puedePublicar()" (click)="guardar()">
+          @if (guardando()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+          } @if (esEdicion()) { Guardar y republicar en los medios ya publicados } @else { @if (programacionHabilitada && modo() === 'programar') {
+          <app-icon icon="clock" class="me-1" /> Programar en {{ selectedPaginaIds().size }}
+          {{ selectedPaginaIds().size === 1 ? 'medio' : 'medios' }}
+          } @else {
+          <app-icon icon="send" class="me-1" /> Publicar en {{ selectedPaginaIds().size }}
+          {{ selectedPaginaIds().size === 1 ? 'medio' : 'medios' }}
+          } }
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

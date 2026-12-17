@@ -1,0 +1,30 @@
+<h6 class="small text-uppercase text-muted mt-3 mb-2">Ajuste</h6>
+
+<div class="btn-group btn-group-sm w-100" role="group">
+  <button
+    type="button"
+    class="btn"
+    [class.btn-primary]="ajuste() === 'contener'"
+    [class.btn-outline-secondary]="ajuste() !== 'contener'"
+    (click)="emitirAjuste('contener')">
+    contener
+  </button>
+  <button
+    type="button"
+    class="btn"
+    [class.btn-primary]="ajuste() === 'cubrir'"
+    [class.btn-outline-secondary]="ajuste() !== 'cubrir'"
+    (click)="emitirAjuste('cubrir')">
+    cubrir
+  </button>
+</div>
+
+<p class="text-muted small mb-0 mt-2">
+  «Contener» deja bandas; «cubrir» recorta para llenar el cuadro.
+</p>
+
+<div class="alert alert-secondary small mt-2 mb-0">
+  Esta capa es el video o la foto que sube el usuario. No se puede ocultar ni
+  borrar, y toda pila necesita exactamente una — por eso no ofrece ni opacidad
+  ni sombra.
+</div>

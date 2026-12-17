@@ -1,0 +1,341 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Notas de prensa" subTitle="WordPress" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="card-title mb-1">Notas de prensa</h4>
+            <p class="text-muted mb-0">Publicaciones enviadas a los sitios WordPress de las páginas de noticias.</p>
+          </div>
+          <a routerLink="/notas-prensa/nueva" class="btn btn-primary"> <app-icon icon="plus" class="me-1"></app-icon> Nueva nota </a>
+        </div>
+
+        <div class="card-body p-0">
+          @if (avisoEliminacion()) {
+          <div class="alert alert-warning alert-dismissible m-3 mb-0">
+            {{ avisoEliminacion() }}
+            <button type="button" class="btn-close" (click)="descartarAvisoEliminacion()"></button>
+          </div>
+          }
+
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Cargando notas de prensa...</span>
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3 mb-0 d-flex align-items-center justify-content-between">
+            <span>{{ error() }}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="reintentar()">Reintentar</button>
+          </div>
+          } @else if (notas().length === 0) {
+          <div class="text-center text-muted py-5">
+            <app-icon icon="newspaper" class="fs-32 mb-2 d-block"></app-icon>
+            <p class="mb-2">Todavía no creaste ninguna nota de prensa.</p>
+            <a routerLink="/notas-prensa/nueva" class="link-primary">Crear la primera</a>
+          </div>
+          } @else {
+          <div class="px-3 pt-3">
+            @if (hayOrigenConocido()) {
+            <ul class="nav nav-tabs nav-bordered mb-3">
+              <li class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" [class.active]="origen() === ''" (click)="origen.set('')">
+                  Todas <span class="badge bg-light text-muted ms-1">{{ notas().length }}</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" [class.active]="origen() === 'usuario'" (click)="origen.set('usuario')">
+                  <app-icon icon="user" class="me-1"></app-icon>
+                  Del equipo <span class="badge bg-light text-muted ms-1">{{ conteoPorOrigen().usuario }}</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" [class.active]="origen() === 'scraper'" (click)="origen.set('scraper')">
+                  <app-icon icon="bot" class="me-1"></app-icon>
+                  Automáticas <span class="badge bg-light text-muted ms-1">{{ conteoPorOrigen().scraper }}</span>
+                </a>
+              </li>
+            </ul>
+            }
+
+            <div class="row g-2 align-items-center">
+              <div class="col-sm-4">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text"><app-icon icon="search"></app-icon></span>
+                  <input type="search" class="form-control" placeholder="Buscar por título o página..." [(ngModel)]="texto" name="texto" />
+                </div>
+              </div>
+
+              @if (paginasConNotas().length) {
+              <div class="col-sm-3">
+                <select class="form-select form-select-sm" [(ngModel)]="paginaId" name="paginaId">
+                  <option value="">Todas las páginas</option>
+                  @for (pagina of paginasConNotas(); track pagina._id) {
+                  <option [value]="pagina._id">{{ pagina.nombre }}</option>
+                  }
+                </select>
+              </div>
+              }
+
+              <div class="col-sm-3">
+                <select class="form-select form-select-sm" [(ngModel)]="categoriaSlug" name="categoriaSlug">
+                  <option value="">Todas las categorías</option>
+                  @for (categoria of categorias; track categoria.slug) {
+                  <option [value]="categoria.slug">{{ categoria.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-sm-2">
+                <select class="form-select form-select-sm" [(ngModel)]="estado" name="estado">
+                  <option value="">Todo estado</option>
+                  <option value="procesando">Publicando</option>
+                  <option value="completo">Completo</option>
+                  <option value="error">Con error</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <app-filtro-regiones
+                [regiones]="regionesDisponibles()"
+                [seleccionadas]="regionesSeleccionadas()"
+                (seleccionadasChange)="regionesSeleccionadas.set($event)"
+              />
+            </div>
+
+            @if (hayFiltros()) {
+            <div class="d-flex align-items-center gap-2 text-muted fs-xs mb-2">
+              <span>{{ notasFiltradas().length }} de {{ notas().length }} notas</span>
+              <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0" (click)="limpiarFiltros()">Limpiar filtros</button>
+            </div>
+            }
+          </div>
+
+          @if (notasFiltradas().length === 0) {
+          <div class="text-center text-muted py-5">
+            <app-icon icon="filter-x" class="fs-32 mb-2 d-block"></app-icon>
+            <p class="mb-0">Ninguna nota coincide con los filtros.</p>
+          </div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-custom table-centered table-hover w-100 mb-0">
+              <thead class="bg-light align-middle bg-opacity-25 thead-sm text-nowrap">
+                <tr class="text-uppercase fs-xxs">
+                  <th>Título</th>
+                  <th>Categoría</th>
+                  <th>Páginas</th>
+                  <th>Estado</th>
+                  <th>Fecha</th>
+                  <th class="text-center" style="width: 1%">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (nota of notasPaginadas(); track nota._id) {
+                <tr [routerLink]="['/notas-prensa', nota._id]" style="cursor: pointer">
+                  <td class="text-truncate" style="max-width: 280px" [title]="nota.titulo">
+                    {{ tituloTruncado(nota.titulo) }}
+                    @if (origenDe(nota) === 'scraper') {
+                    <span class="badge bg-light text-muted ms-1" title="Creada automáticamente por el scraper">
+                      <app-icon icon="bot" class="me-1"></app-icon>auto
+                    </span>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge badge-label" [class]="categoriaBadgeClass(nota.categoria_slug)">{{ categoriaLabel(nota.categoria_slug) }}</span>
+                  </td>
+                  <td [title]="nombresDe(nota)">
+                    @if (paginasDe(nota).length) {
+                    <div class="d-flex align-items-center gap-1">
+                      @for (pagina of paginasVisiblesDe(nota); track pagina._id) {
+                      <app-pagina-avatar [fbPageId]="pagina.fb_page_id" [nombre]="pagina.nombre" [size]="24" />
+                      }
+                      @if (paginasRestantesDe(nota) > 0) {
+                      <span class="badge bg-light text-muted rounded-pill">+{{ paginasRestantesDe(nota) }}</span>
+                      } @else if (paginasDe(nota).length === 1) {
+                      <span class="text-truncate ms-1" style="max-width: 140px">{{ paginasDe(nota)[0].nombre }}</span>
+                      }
+                    </div>
+                    } @else {
+                    <span class="text-muted">{{ nota.paginas_ids.length }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (nota.destinos_resumen; as resumen) {
+                    <div class="d-flex align-items-center flex-wrap gap-1">
+                      @if (resumen.programado) {
+                      <span class="badge bg-info-subtle text-info">
+                        {{ resumen.programado }} {{ resumen.programado === 1 ? 'programada' : 'programadas' }}
+                      </span>
+                      } @if (resumen.publicado) {
+                      <span class="badge badge-label bg-success-subtle text-success" title="Publicadas correctamente">
+                        <app-icon icon="check" class="me-1"></app-icon>{{ resumen.publicado }}
+                      </span>
+                      } @if (resumen.error) {
+                      <span class="badge badge-label bg-danger-subtle text-danger" title="Fallaron">
+                        <app-icon icon="triangle-alert" class="me-1"></app-icon>{{ resumen.error }}
+                      </span>
+                      } @if (resumen.pendiente + resumen.publicando > 0) {
+                      <span class="badge badge-label bg-warning-subtle text-warning" title="En cola o publicándose">
+                        <span class="spinner-border spinner-border-sm me-1" style="width: 0.6rem; height: 0.6rem"></span>
+                        {{ resumen.pendiente + resumen.publicando }}
+                      </span>
+                      } @if (resumen.despublicado) {
+                      <span class="badge badge-label bg-secondary-subtle text-secondary" title="Se retiró el post de estas páginas">
+                        {{ resumen.despublicado }} retirada(s)
+                      </span>
+                      }
+                    </div>
+                    } @else if (nota.estado_general === 'procesando') {
+                    <span class="badge badge-label bg-warning-subtle text-warning">
+                      <span class="spinner-border spinner-border-sm me-1" style="width: 0.6rem; height: 0.6rem"></span>
+                      Publicando
+                    </span>
+                    } @else {
+                    <span class="badge badge-label" [class]="estadoBadgeClass(nota.estado_general)">Completo</span>
+                    }
+                  </td>
+                  <td>{{ nota.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td (click)="$event.stopPropagation()">
+                    <div class="d-flex justify-content-center gap-1">
+                      <a [routerLink]="['/notas-prensa', nota._id]" class="btn btn-default btn-icon btn-sm rounded-circle" title="Ver detalle">
+                        <app-icon icon="eye" class="fs-lg"></app-icon>
+                      </a>
+
+                      <!-- Ver publicación: los links viven en los destinos,
+                           que el listado no trae — se piden al abrir el menú. -->
+                      <div ngbDropdown container="body" class="d-inline-block">
+                        <button
+                          type="button"
+                          class="btn btn-default btn-icon btn-sm rounded-circle"
+                          ngbDropdownToggle
+                          title="Ver publicación"
+                          (click)="cargarDestinosSiHaceFalta(nota._id)"
+                        >
+                          <app-icon icon="external-link" class="fs-lg"></app-icon>
+                        </button>
+
+                        <div ngbDropdownMenu class="dropdown-menu-end">
+                          @if (cargandoDestinos(nota._id)) {
+                          <span class="dropdown-item-text text-muted fs-xs">
+                            <span class="spinner-border spinner-border-sm me-1"></span> Buscando publicaciones...
+                          </span>
+                          } @else if (publicadosDe(nota._id).length === 0) {
+                          <span class="dropdown-item-text text-muted fs-xs">Todavía no hay ninguna publicación.</span>
+                          } @else {
+                          <h6 class="dropdown-header">Publicada en {{ publicadosDe(nota._id).length }} sitio(s)</h6>
+                          @for (destino of publicadosDe(nota._id); track destino._id) {
+                          <a ngbDropdownItem [href]="destino.wp_post_url" target="_blank" rel="noopener" class="text-truncate">
+                            {{ nombrePagina(destino.pagina_id) }}
+                          </a>
+                          } @if (publicadosDe(nota._id).length > 1) {
+                          <div class="dropdown-divider"></div>
+                          <button type="button" ngbDropdownItem (click)="abrirTodasLasPublicaciones(nota._id)">Abrir todas</button>
+                          } }
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="btn btn-default btn-icon btn-sm rounded-circle text-danger"
+                        title="Eliminar nota"
+                        (click)="abrirConfirmEliminar(nota, confirmEliminarTpl)"
+                      >
+                        <app-icon icon="trash-2" class="fs-lg"></app-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (notasFiltradas().length > tamanoPagina) {
+          <div class="border-top p-3">
+            <app-custom-pagination
+              itemsName="notas"
+              [showingRange]="rango()"
+              [collectionSize]="notasFiltradas().length"
+              [page]="paginaActual()"
+              [pageSize]="tamanoPagina"
+              (pageChange)="pagina.set($event)"
+            />
+          </div>
+          }
+          }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #confirmEliminarTpl let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Eliminar nota de prensa</h5>
+    <button type="button" class="btn-close" (click)="cerrarConfirmEliminar()"></button>
+  </div>
+
+  <div class="modal-body">
+    @if (notaAEliminar(); as nota) {
+    <p class="mb-2">
+      Se va a eliminar <strong>{{ nota.titulo }}</strong> y, con ella, el post en <strong>cada sitio donde esté publicada</strong>. No se puede
+      deshacer.
+    </p>
+
+    @if (cargandoDestinos(nota._id)) {
+    <p class="text-muted fs-xs mb-0"><span class="spinner-border spinner-border-sm me-1"></span> Buscando en qué sitios está publicada...</p>
+    } @else if (publicadosDe(nota._id).length) {
+    <p class="fs-xs text-muted mb-1">
+      Publicada en {{ publicadosDe(nota._id).length }} sitio(s). Puedes retirarla de una sola página, o borrar la nota entera abajo.
+    </p>
+
+    <ul class="list-group list-group-flush mb-2">
+      @for (destino of publicadosDe(nota._id); track destino._id) {
+      <li class="list-group-item d-flex align-items-center justify-content-between gap-2 px-0 py-1">
+        <span class="fs-xs text-truncate">{{ nombrePagina(destino.pagina_id) }}</span>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger flex-shrink-0"
+          [disabled]="estaDespublicando(destino._id) || eliminando()"
+          (click)="despublicar(nota._id, destino._id)"
+        >
+          @if (estaDespublicando(destino._id)) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Solo esta
+        </button>
+      </li>
+      }
+    </ul>
+
+    <p class="text-muted fs-xs mb-0">
+      "Solo esta" retira el post de ese sitio y deja la nota viva (después se puede republicar desde el detalle).
+    </p>
+    } @else {
+    <p class="text-muted fs-xs mb-0">No hay ninguna publicación activa: se elimina solo la nota.</p>
+    }
+    }
+
+    @if (despublicarError()) {
+    <div class="alert alert-warning mt-2 mb-0">{{ despublicarError() }}</div>
+    }
+
+    @if (eliminarError()) {
+    <div class="alert alert-danger mt-2 mb-0">{{ eliminarError() }}</div>
+    }
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="cerrarConfirmEliminar()" [disabled]="eliminando()">Cancelar</button>
+    <button type="button" class="btn btn-danger" (click)="confirmarEliminar()" [disabled]="eliminando()">
+      @if (eliminando()) {
+      <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      Eliminar en todos los sitios
+    </button>
+  </div>
+</ng-template>

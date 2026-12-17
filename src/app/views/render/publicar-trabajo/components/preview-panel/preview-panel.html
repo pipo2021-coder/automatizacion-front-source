@@ -1,0 +1,134 @@
+<div class="card">
+  <div class="card-body">
+    <h3 class="preview-panel__title mb-0">Vista previa @if (nombrePagina()) { · {{ nombrePagina() }} }</h3>
+
+    @if (!render()) {
+    <p class="text-muted fs-sm mb-0 mt-2">Selecciona un render para ver la vista previa.</p>
+    } @else {
+    <div class="preview-tabs d-flex gap-2 mb-3 mt-2">
+      <button type="button" class="preview-tabs__btn" [class.preview-tabs__btn--fb]="pestana() === 'facebook'" [disabled]="!destinoFacebook()" (click)="pestana.set('facebook')">
+        Facebook
+      </button>
+      <button type="button" class="preview-tabs__btn" [class.preview-tabs__btn--ig]="pestana() === 'instagram'" [disabled]="!destinoInstagram()" (click)="pestana.set('instagram')">
+        Instagram
+      </button>
+    </div>
+
+    <div class="phone mx-auto">
+      @if (esReel()) {
+      <div class="phone__screen">
+        <div class="phone__media">
+          @if (previewUrl(); as src) {
+          <img [src]="src" class="w-100 h-100" style="object-fit: cover" alt="Preview" />
+          } @else {
+          <span class="phone__media-empty">Sin preview disponible</span>
+          }
+
+          <div class="phone__scrim"></div>
+
+          <span class="phone__reel-tag">REEL</span>
+
+          <div class="phone__actions">
+            <app-icon [icon]="iconoLike()" size="18"></app-icon>
+            <app-icon icon="message-circle" size="18"></app-icon>
+            <app-icon [icon]="iconoCompartir()" size="18"></app-icon>
+            <app-icon [icon]="iconoCuarto()" size="18"></app-icon>
+            <app-icon icon="more-horizontal" size="18"></app-icon>
+          </div>
+
+          <div class="phone__header">
+            <app-pagina-avatar [fbPageId]="fbPageId()" [nombre]="nombrePagina()" [size]="24" />
+            <span class="phone__pagename text-truncate">{{ nombrePagina() }}</span>
+            @if (pestana() === 'facebook') {
+            <app-icon icon="globe" size="10" class="phone__globe"></app-icon>
+            }
+            <span class="phone__time">Ahora</span>
+          </div>
+
+          <div class="phone__caption">
+            {{ destinoActivo()?.caption || 'Sin caption todavía' }}
+            <span class="phone__hashtags">{{ hashtagsTexto() }}</span>
+          </div>
+        </div>
+
+        <div class="phone__comment-bar">
+          <span>Agrega un comentario</span>
+          <div class="phone__comment-icons">
+            <app-icon icon="smile" size="13"></app-icon>
+            <span class="phone__comment-gif">GIF</span>
+          </div>
+        </div>
+      </div>
+      } @else if (pestana() === 'facebook') {
+      <div class="phone__screen phone__screen--post">
+        <div class="phone__fb-header">
+          <app-pagina-avatar [fbPageId]="fbPageId()" [nombre]="nombrePagina()" [size]="28" />
+          <div class="phone__fb-header-text">
+            <div class="phone__fb-name-row">
+              <span class="phone__fb-pagename text-truncate">{{ nombrePagina() }}</span>
+              <span class="phone__fb-follow">· Seguir</span>
+            </div>
+            <div class="phone__fb-meta">Ahora · <app-icon icon="globe" size="9"></app-icon></div>
+          </div>
+          <div class="phone__fb-header-icons">
+            <app-icon icon="more-horizontal" size="14"></app-icon>
+            <app-icon icon="x" size="14"></app-icon>
+          </div>
+        </div>
+
+        <div class="phone__fb-caption">{{ destinoActivo()?.caption || 'Sin caption todavía' }}</div>
+        @if (hashtagsTexto()) {
+        <div class="phone__fb-hashtags">{{ hashtagsTexto() }}</div>
+        }
+
+        <div class="phone__fb-media">
+          @if (previewUrl(); as src) {
+          <img [src]="src" class="w-100 h-100" style="object-fit: cover" alt="Preview" />
+          } @else {
+          <span class="phone__media-empty">Sin preview disponible</span>
+          }
+        </div>
+
+        <div class="phone__fb-actions">
+          <button type="button"><app-icon icon="thumbs-up" size="14"></app-icon> Me gusta</button>
+          <button type="button"><app-icon icon="message-circle" size="14"></app-icon> Comentar</button>
+          <button type="button"><app-icon icon="share-2" size="14"></app-icon> Compartir</button>
+        </div>
+      </div>
+      } @else {
+      <div class="phone__screen phone__screen--post">
+        <div class="phone__post-header">
+          <app-pagina-avatar [fbPageId]="fbPageId()" [nombre]="nombrePagina()" [size]="24" />
+          <span class="phone__post-pagename text-truncate">{{ nombrePagina() }}</span>
+          <div class="phone__post-header-right">
+            <span class="phone__post-follow">Seguir</span>
+            <app-icon icon="more-horizontal" size="16"></app-icon>
+          </div>
+        </div>
+
+        <div class="phone__post-media">
+          @if (previewUrl(); as src) {
+          <img [src]="src" class="w-100 h-100" style="object-fit: cover" alt="Preview" />
+          } @else {
+          <span class="phone__media-empty">Sin preview disponible</span>
+          }
+        </div>
+
+        <div class="phone__post-actions">
+          <app-icon [icon]="iconoLike()" size="18"></app-icon>
+          <app-icon icon="message-circle" size="18"></app-icon>
+          <app-icon [icon]="iconoCompartir()" size="18"></app-icon>
+          <app-icon [icon]="iconoCuarto()" size="18"></app-icon>
+          <app-icon icon="bookmark" size="18"></app-icon>
+        </div>
+
+        <div class="phone__post-caption">
+          <b>{{ nombrePagina() }}</b>{{ destinoActivo()?.caption || 'Sin caption todavía' }}
+          <span class="phone__post-hashtags">{{ hashtagsTexto() }}</span>
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,365 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Detalle de nota de prensa" subTitle="Notas de prensa" />
+
+  @if (loading()) {
+  <div class="d-flex align-items-center gap-2 text-muted p-3">
+    <span class="spinner-border spinner-border-sm"></span>
+    <span>Cargando nota de prensa...</span>
+  </div>
+  } @else if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+  } @else if (nota(); as notaActual) {
+  <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h3 class="mb-1">{{ notaActual.titulo }}</h3>
+      <div class="d-flex align-items-center gap-2 text-muted fs-sm flex-wrap">
+        <span class="badge bg-primary-subtle text-primary">{{ categoriaLabel(notaActual.categoria_slug) }}</span>
+        <span>{{ notaActual.paginas_ids.length }} {{ notaActual.paginas_ids.length === 1 ? 'página' : 'páginas' }}</span>
+        <span>·</span>
+        <span>Creada el {{ notaActual.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+        @if (poleando()) {
+        <span class="badge bg-secondary-subtle text-secondary">Sincronizando…</span>
+        } @if (notaActual.destacar_portada) {
+        <span class="badge bg-warning-subtle text-warning">Va en portada</span>
+        }
+      </div>
+    </div>
+    <button type="button" class="btn btn-danger" (click)="abrirConfirmEliminar(confirmEliminarTpl)">
+      <app-icon icon="trash-2" class="me-1"></app-icon> Eliminar nota
+    </button>
+  </div>
+
+  @if (eliminarError()) {
+  <div class="alert alert-danger">{{ eliminarError() }}</div>
+  }
+
+  <div class="workspace">
+    <div>
+      <div class="card">
+        <div class="card-header d-block">
+          <h4 class="card-title mb-1">Contenido</h4>
+          <p class="text-muted mb-0">Editar y guardar re-publica el post real en cada sitio ya publicado.</p>
+        </div>
+
+        <div class="card-body">
+          @if (conflicto409()) {
+          <div class="alert alert-warning d-flex align-items-center gap-2">
+            <app-icon icon="clock" class="fs-lg"></app-icon>
+            <span>Hay una publicación en curso — prueba guardar en unos segundos.</span>
+          </div>
+          }
+
+          @if (guardarError()) {
+          <div class="alert alert-danger">{{ guardarError() }}</div>
+          }
+
+          <div class="mb-3">
+            <label for="titulo-edit" class="form-label">Título</label>
+            <input
+              id="titulo-edit"
+              name="tituloEdit"
+              type="text"
+              class="form-control"
+              [ngModel]="tituloEdit()"
+              (ngModelChange)="tituloEdit.set($event)"
+            />
+          </div>
+
+          <div class="mb-3">
+            <label for="cuerpo-edit" class="form-label">Cuerpo</label>
+            <textarea
+              id="cuerpo-edit"
+              name="cuerpoEdit"
+              class="form-control"
+              rows="8"
+              [ngModel]="cuerpoEdit()"
+              (ngModelChange)="cuerpoEdit.set($event)"
+            ></textarea>
+            <div class="form-text text-muted">Texto plano — un renglón en blanco separa párrafos, no acepta HTML.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="extracto-edit" class="form-label">Extracto</label>
+            <textarea
+              id="extracto-edit"
+              name="extractoEdit"
+              class="form-control"
+              rows="3"
+              [ngModel]="extractoEdit()"
+              (ngModelChange)="extractoEdit.set($event)"
+              placeholder="Bajada o resumen corto (opcional)..."
+            ></textarea>
+            <div class="form-text text-muted">
+              Opcional. Si lo dejas vacío, WordPress genera uno automático truncando el cuerpo.
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label for="categoria-edit" class="form-label">Categoría</label>
+              <select
+                id="categoria-edit"
+                name="categoriaEdit"
+                class="form-select"
+                [ngModel]="categoriaEdit()"
+                (ngModelChange)="categoriaEdit.set($event)"
+              >
+                @for (categoria of categorias; track categoria.slug) {
+                <option [value]="categoria.slug">{{ categoria.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label">Imágenes destacadas</label>
+
+              @if (!imagenesNuevas().length) {
+              <div class="d-flex align-items-center gap-2 border rounded p-2 mb-2 bg-light bg-opacity-50">
+                <span class="avatar-sm rounded bg-secondary-subtle d-flex align-items-center justify-content-center flex-shrink-0">
+                  <app-icon icon="image" class="fs-16 text-secondary"></app-icon>
+                </span>
+                <span class="text-muted fs-xs">
+                  {{ cantidadImagenesActuales() }} imagen(es) en uso — elige archivos solo si quieres reemplazarlas
+                </span>
+              </div>
+              } @else {
+              <div class="alert alert-warning py-2 fs-xs mb-2">
+                Las {{ imagenesNuevas().length }} imagen(es) nuevas <strong>reemplazan a todas las anteriores</strong> y se vuelven a repartir entre
+                las páginas.
+              </div>
+
+              @for (imagen of imagenesNuevas(); track imagen.name + imagen.size; let i = $index) {
+              <div class="d-flex align-items-center gap-2 border rounded p-2 mb-1">
+                @if (previewImagenUrls()[i]; as url) {
+                <img [src]="url" [alt]="imagen.name" class="avatar-sm rounded object-fit-cover flex-shrink-0" />
+                }
+                <span class="text-truncate fs-xs flex-grow-1" [title]="imagen.name">{{ imagen.name }}</span>
+                <button type="button" class="btn btn-link btn-sm text-danger p-0" [title]="'Quitar ' + imagen.name" (click)="quitarImagen(i)">
+                  <app-icon icon="x"></app-icon>
+                </button>
+              </div>
+              }
+              <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 mb-2" (click)="quitarTodasLasImagenes()">
+                Cancelar el reemplazo
+              </button>
+              }
+
+              @if (rechazosImagenes().length) {
+              <div class="alert alert-warning alert-dismissible py-2 fs-xs">
+                <strong>No se agregaron {{ rechazosImagenes().length }} archivo(s):</strong>
+                <ul class="mb-0 mt-1 ps-3">
+                  @for (rechazo of rechazosImagenes(); track rechazo.nombre) {
+                  <li>{{ rechazo.nombre }} — {{ rechazo.motivo }}</li>
+                  }
+                </ul>
+                <button type="button" class="btn-close" (click)="descartarRechazosImagenes()"></button>
+              </div>
+              }
+
+              <input
+                type="file"
+                class="form-control form-control-sm"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                (change)="onImagenSeleccionada($event)"
+              />
+            </div>
+          </div>
+
+          @if (hayProgramados()) {
+          <p class="text-muted fs-xs mb-2">Los medios programados saldrán a su hora con el texto nuevo.</p>
+          }
+
+          <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-primary" [disabled]="!hayCambios() || guardando()" (click)="guardarCambios()">
+              @if (guardando()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+              }
+              Guardar cambios
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header d-block">
+          <h4 class="card-title mb-1">Publicación por página</h4>
+          <p class="text-muted mb-0">Estado de cada sitio WordPress elegido para esta nota.</p>
+          @if (hayProgramados()) {
+          <div class="d-flex gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="reprogramar()">
+              <app-icon icon="clock" class="me-1"></app-icon>Reprogramar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="cancelarProgramacion()">Cancelar programación</button>
+          </div>
+          }
+        </div>
+
+        <div class="card-body">
+          @if (despublicarError()) {
+          <div class="alert alert-danger">{{ despublicarError() }}</div>
+          }
+
+          @if (avisoProgramacion()) {
+          <div class="alert alert-warning">{{ avisoProgramacion() }}</div>
+          }
+
+          @for (destino of destinos(); track destino._id) {
+          <div class="destino-row d-flex align-items-center justify-content-between flex-wrap gap-2 py-2">
+            <div class="flex-grow-1" style="min-width: 10rem">
+              <div class="fw-semibold">{{ nombrePagina(destino.pagina_id) }}</div>
+              @if (urlPagina(destino.pagina_id); as url) {
+              <div class="text-muted fs-xs">{{ url }}</div>
+              }
+
+              <!-- Lo que realmente salió (o va a salir) en este sitio: la IA
+                   redacta una versión por página, así que ya no es el mismo
+                   texto en todos. Sin versión IA, cae al texto base. -->
+              <div class="mt-1">
+                <span class="fs-sm">{{ destino.titulo_ia || tituloBase() }}</span>
+                @if (destino.titulo_ia) {
+                <span class="badge bg-info-subtle text-info ms-1" title="Versión redactada por IA para esta página">
+                  <app-icon icon="sparkles" class="me-1"></app-icon>IA
+                </span>
+                } @else if (esperaVersionIa(destino)) {
+                <span class="badge bg-light text-muted ms-1">versión IA pendiente</span>
+                } @else {
+                <span class="badge bg-light text-muted ms-1" title="Esta página usa el texto base tal cual">texto base</span>
+                }
+              </div>
+
+              @if (destino.cuerpo_ia || destino.extracto_ia) {
+              <button type="button" class="btn btn-link btn-sm p-0 fs-xs text-decoration-none" (click)="alternarVersionIa(destino._id)">
+                {{ versionIaAbierta(destino._id) ? 'Ocultar' : 'Ver' }} el texto publicado en esta página
+              </button>
+
+              @if (versionIaAbierta(destino._id)) {
+              <div class="border rounded p-2 mt-1 bg-light-subtle">
+                @if (destino.extracto_ia) {
+                <p class="fs-xs text-muted mb-2"><strong>Bajada:</strong> {{ destino.extracto_ia }}</p>
+                }
+                @if (destino.cuerpo_ia) {
+                <p class="fs-xs mb-0" style="white-space: pre-wrap">{{ destino.cuerpo_ia }}</p>
+                }
+              </div>
+              }
+              }
+
+              @if (destino.imagen_path) {
+              <div class="text-muted fs-xs mt-1">
+                <app-icon icon="image" class="me-1"></app-icon>{{ nombreImagen(destino.imagen_path) }}
+              </div>
+              }
+
+              @if (destino.estado === 'error' && destino.error_message) {
+              <div class="text-danger fs-xs mt-1">{{ destino.error_message }}</div>
+              }
+            </div>
+
+            <span class="status-pill" [ngClass]="claseEstadoDestino(destino.estado)">
+              <span class="dot"></span>
+              {{ etiquetaEstadoDestino(destino.estado) }}
+              @if (destino.estado === 'programado') {
+              <span class="fw-normal">· {{ detalleProgramado(destino.programado_para, ahora()) }}</span>
+              }
+            </span>
+
+            <div style="min-width: 6rem" class="text-end">
+              @if (destino.estado === 'error') {
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="estaReintentando(destino._id)" (click)="reintentar(destino._id)">
+                @if (estaReintentando(destino._id)) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Reintentar
+              </button>
+              } @else if (destino.estado === 'despublicado') {
+              <!-- El post se retiró de este sitio; republicar es el mismo
+                   reintentar() de siempre (el backend lo acepta desde
+                   'despublicado'). -->
+              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="estaReintentando(destino._id)" (click)="reintentar(destino._id)">
+                @if (estaReintentando(destino._id)) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Republicar
+              </button>
+              } @else if (destino.estado === 'publicado') {
+              <div class="d-flex align-items-center justify-content-end gap-2">
+                @if (destino.wp_post_url) {
+                <a [href]="destino.wp_post_url" target="_blank" rel="noopener" class="link-primary fs-sm fw-semibold">
+                  Ver post <app-icon icon="external-link" class="fs-xs"></app-icon>
+                </a>
+                }
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  title="Borra el post solo en este sitio; la nota y el resto de las páginas no se tocan"
+                  [disabled]="estaDespublicando(destino._id)"
+                  (click)="despublicar(destino._id)"
+                >
+                  @if (estaDespublicando(destino._id)) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                  }
+                  Despublicar
+                </button>
+              </div>
+              } @else if (destino.estado === 'programado') {
+              <button type="button" class="btn btn-sm btn-primary" (click)="publicarAhora(destino._id)">Publicar ahora</button>
+              }
+            </div>
+          </div>
+          } @empty {
+          <p class="text-muted mb-0">Esta nota todavía no tiene páginas asociadas.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-panel-sticky">
+      <div class="card mb-0">
+        <div class="card-header d-block">
+          <h4 class="card-title mb-0">Vista previa</h4>
+        </div>
+        <div class="card-body p-0">
+          <div class="post-media">
+            @if (previewImagenUrl(); as url) {
+            <img [src]="url" alt="Imagen destacada" />
+            } @else {
+            <span>imagen destacada</span>
+            }
+          </div>
+          <div class="p-3">
+            <span class="text-uppercase fw-bold fs-xxs text-primary d-block mb-1">{{ categoriaLabel(categoriaEdit()) }}</span>
+            <p class="fw-bold mb-2">{{ tituloEdit() || '(sin título)' }}</p>
+            <p class="text-muted fs-sm mb-0">{{ bajadaPreview() || '(sin contenido)' }}</p>
+          </div>
+        </div>
+      </div>
+      <p class="text-muted fs-xs text-center mt-2">
+        Simula cómo se va a ver en cualquiera de los sitios WordPress — actualiza en vivo con lo que se edite a la izquierda.
+      </p>
+    </div>
+  </div>
+  }
+</div>
+
+<ng-template #confirmEliminarTpl let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Eliminar nota de prensa</h5>
+    <button type="button" class="btn-close" (click)="cerrarConfirmEliminar()"></button>
+  </div>
+  <div class="modal-body">
+    <p class="mb-0">
+      Esta acción borra el post real en cada sitio donde ya esté publicado (si alguno falla, no frena a los demás) y elimina la nota
+      definitivamente. No se puede deshacer.
+    </p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" [disabled]="eliminando()" (click)="cerrarConfirmEliminar()">Cancelar</button>
+    <button type="button" class="btn btn-danger" [disabled]="eliminando()" (click)="confirmarEliminar()">
+      @if (eliminando()) {
+      <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      Eliminar definitivamente
+    </button>
+  </div>
+</ng-template>

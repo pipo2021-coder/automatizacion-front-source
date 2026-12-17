@@ -1,0 +1,114 @@
+<div class="d-flex flex-wrap align-items-center gap-3 px-3 py-2 border-bottom" [class.bg-primary-subtle]="principal">
+  <span class="text-muted" style="cursor: grab"><app-icon icon="grip-vertical"></app-icon></span>
+  <span class="fw-bold text-muted text-center" style="width: 1.5rem">{{ slot.posicion }}</span>
+
+  @if (slot.candidato) {
+  <app-nota-imagen [notaId]="slot.candidato.notaPrensaId" />
+
+  <div style="min-width: 0; flex: 1 1 12rem">
+    <div class="fw-semibold" style="font-size: 0.85rem; line-height: 1.25">{{ slot.candidato.titulo }}</div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-1" style="font-size: 0.72rem">
+      @if (principal) {
+      <span class="badge bg-primary">Titular principal</span>
+      }
+      <span [class]="etiqueta.clase">{{ etiqueta.texto }}</span>
+      @if (slot.candidato.origenPool === 'relleno') {
+      <span class="badge bg-danger-subtle text-danger">de otra página</span>
+      }
+      <span class="text-muted">
+        salió en {{ slot.candidato.cobertura }} {{ slot.candidato.cobertura === 1 ? 'página' : 'páginas' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="d-flex gap-1 flex-shrink-0 ms-auto">
+    @if (puedeLiberar) {
+    <button
+      type="button"
+      class="btn btn-sm btn-light"
+      [disabled]="guardando"
+      (click)="accion.emit({ tipo: 'liberar', posicion: slot.posicion })"
+    >
+      @if (guardando) {
+      <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+      }
+      Liberar
+    </button>
+    } @if (puedeQuitar) {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      title="Sacarla de esta edición de este medio. Sigue yendo en la portada de los otros, y vuelve a aparecer mañana si sigue marcada."
+      [disabled]="guardando"
+      (click)="accion.emit({ tipo: 'quitar', posicion: slot.posicion })"
+    >
+      @if (guardando) {
+      <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+      }
+      Quitar de esta portada
+    </button>
+    } @if (!puedeLiberar) {
+    @if (puedeBloquear) {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-primary"
+      title="Dejarla clavada en este espacio: la portada de esta noche no la mueve"
+      [disabled]="guardando"
+      (click)="accion.emit({ tipo: 'bloquear', posicion: slot.posicion })"
+    >
+      @if (guardando) {
+      <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+      } @else {
+      <app-icon icon="lock"></app-icon>
+      }
+      Bloquear
+    </button>
+    }
+    <button
+      type="button"
+      class="btn btn-sm btn-light"
+      [disabled]="guardando"
+      (click)="accion.emit({ tipo: 'elegir', posicion: slot.posicion })"
+    >
+      Cambiar
+    </button>
+    }
+    <!-- Fuera del bloque de arriba a propósito: una nota fijada, bloqueada o
+         marcada también tiene textos de la IA para corregir, y el backend no
+         distingue por origen (solo pide que el espacio tenga nota). -->
+    @if (puedeEditarTextos) {
+    <button
+      type="button"
+      class="btn btn-sm btn-light"
+      [disabled]="guardando"
+      (click)="accion.emit({ tipo: 'textos', posicion: slot.posicion })"
+    >
+      Editar textos
+    </button>
+    }
+  </div>
+  } @else {
+  <div
+    class="rounded bg-body-secondary d-flex align-items-center justify-content-center flex-shrink-0 text-muted"
+    style="width: 64px; height: 44px; font-size: 0.62rem"
+  >
+    —
+  </div>
+
+  <div style="min-width: 0; flex: 1 1 12rem">
+    <div class="fst-italic text-muted" style="font-size: 0.85rem">Espacio vacío</div>
+    <div class="text-muted mt-1" style="font-size: 0.72rem">El sistema lo va a llenar si entra una nota antes del envío</div>
+  </div>
+
+  <div class="d-flex gap-1 flex-shrink-0 ms-auto">
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      [disabled]="guardando"
+      (click)="accion.emit({ tipo: 'elegir', posicion: slot.posicion })"
+    >
+      Elegir nota
+    </button>
+  </div>
+  }
+</div>

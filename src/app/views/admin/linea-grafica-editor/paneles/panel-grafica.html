@@ -1,0 +1,91 @@
+<h6 class="small text-uppercase text-muted mt-3 mb-2">Aspecto</h6>
+
+<div class="row g-2">
+  <div class="col-6">
+    <label class="form-label small mb-0">opacidad</label>
+    <input
+      type="number"
+      step="0.05"
+      min="0"
+      max="1"
+      class="form-control form-control-sm"
+      data-campo="opacidad"
+      [value]="capa().opacidad ?? 1"
+      (change)="emitirNumero('opacidad', $any($event.target).value)" />
+  </div>
+  <div class="col-6">
+    <label class="form-label small mb-0">rotación</label>
+    <input
+      type="number"
+      step="1"
+      class="form-control form-control-sm"
+      data-campo="rotacion"
+      [value]="capa().rotacion ?? 0"
+      (change)="emitirNumero('rotacion', $any($event.target).value)" />
+  </div>
+  <div class="col-6">
+    <label class="form-label small mb-0">desenfoque</label>
+    <input
+      type="number"
+      step="1"
+      min="0"
+      class="form-control form-control-sm"
+      data-campo="desenfoque"
+      [value]="efectos().desenfoque ?? 0"
+      (change)="emitirDesenfoque($any($event.target).value)" />
+  </div>
+</div>
+
+<h6 class="small text-uppercase text-muted mt-3 mb-2">Sombra</h6>
+
+<div class="row g-2">
+  <div class="col-3">
+    <label class="form-label small mb-0">dx</label>
+    <input
+      type="number"
+      class="form-control form-control-sm"
+      data-campo="sombra-dx"
+      [value]="sombra().dx"
+      (change)="emitirSombra('dx', $any($event.target).value)" />
+  </div>
+  <div class="col-3">
+    <label class="form-label small mb-0">dy</label>
+    <input
+      type="number"
+      class="form-control form-control-sm"
+      data-campo="sombra-dy"
+      [value]="sombra().dy"
+      (change)="emitirSombra('dy', $any($event.target).value)" />
+  </div>
+  <div class="col-3">
+    <label class="form-label small mb-0">radio</label>
+    <input
+      type="number"
+      min="0"
+      class="form-control form-control-sm"
+      data-campo="sombra-desenfoque"
+      [value]="sombra().desenfoque"
+      (change)="emitirSombra('desenfoque', $any($event.target).value)" />
+  </div>
+  <div class="col-3">
+    <label class="form-label small mb-0">alfa</label>
+    <input
+      type="number"
+      step="0.05"
+      min="0"
+      max="1"
+      class="form-control form-control-sm"
+      data-campo="sombra-alfa"
+      [value]="sombra().alfa"
+      (change)="emitirSombra('alfa', $any($event.target).value)" />
+  </div>
+  <div class="col-12">
+    <label class="form-label small mb-0">color de la sombra</label>
+    <input
+      type="text"
+      class="form-control form-control-sm"
+      data-campo="sombra-color"
+      [value]="sombra().color"
+      (change)="emitirSombraColor($any($event.target).value)" />
+  </div>
+</div>

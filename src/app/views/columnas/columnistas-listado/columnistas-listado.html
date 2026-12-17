@@ -1,0 +1,100 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Columnistas" subTitle="Columnas de opinión" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h4 class="card-title mb-1">Columnistas</h4>
+            <p class="text-muted mb-0">
+              Cada columnista firma sus columnas en todos los medios donde se publican. Se replica solo en cada sitio al
+              publicar.
+            </p>
+          </div>
+          <div class="d-flex gap-2">
+            <a routerLink="/columnas" class="btn btn-light">Columnas</a>
+            <button type="button" class="btn btn-primary" (click)="abrirModal(null)">
+              <app-icon icon="plus" class="me-1" /> Nuevo columnista
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body p-0">
+          @if (aviso()) {
+          <div class="alert alert-warning m-3 mb-0">{{ aviso() }}</div>
+          } @if (cargando()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            Cargando columnistas…
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3">{{ error() }}</div>
+          } @else if (columnistas().length === 0) {
+          <div class="text-center text-muted p-4">
+            <p class="mb-2">Todavía no hay ningún columnista.</p>
+            <button type="button" class="btn btn-sm btn-primary" (click)="abrirModal(null)">Crear el primero</button>
+          </div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-hover table-centered mb-0">
+              <thead class="bg-light-subtle">
+                <tr>
+                  <th style="width: 64px"></th>
+                  <th>Columnista</th>
+                  <th>Estado</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (columnista of activos(); track columnista._id) {
+                <tr>
+                  <td>
+                    <app-foto-columnista [columnistaId]="columnista._id" [nombre]="columnista.nombre" [tamano]="40" />
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ columnista.nombre }}</div>
+                    @if (columnista.cargo) {
+                    <div class="text-muted fs-xs">{{ columnista.cargo }}</div>
+                    }
+                  </td>
+                  <td><span class="badge bg-success-subtle text-success">Activo</span></td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-light me-1" (click)="abrirModal(columnista)">Editar</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" (click)="darDeBaja(columnista)">
+                      Dar de baja
+                    </button>
+                  </td>
+                </tr>
+                } @for (columnista of inactivos(); track columnista._id) {
+                <tr class="opacity-75">
+                  <td>
+                    <app-foto-columnista [columnistaId]="columnista._id" [nombre]="columnista.nombre" [tamano]="40" />
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ columnista.nombre }}</div>
+                    @if (columnista.cargo) {
+                    <div class="text-muted fs-xs">{{ columnista.cargo }}</div>
+                    }
+                  </td>
+                  <td><span class="badge bg-secondary-subtle text-secondary">Dado de baja</span></td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-light" (click)="reactivar(columnista)">Reactivar</button>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (inactivos().length > 0) {
+          <p class="text-muted fs-xs px-3 py-2 mb-0">
+            Un columnista dado de baja no aparece al crear una columna nueva, pero sus artículos ya publicados siguen
+            firmados.
+          </p>
+          } }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

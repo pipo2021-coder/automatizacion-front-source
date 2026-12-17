@@ -1,0 +1,74 @@
+<app-page-breadcrumb title="Editor de Capas" subtitle="Administración" />
+
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">
+        <input
+          type="search"
+          class="form-control form-control-sm"
+          style="max-width: 320px"
+          placeholder="Buscar medio…"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)" />
+      </div>
+
+      <div class="card-body">
+        @if (error()) {
+          <div class="alert alert-danger py-2 small">{{ error() }}</div>
+        }
+
+        @if (cargando()) {
+          <div class="text-center py-5"><span class="spinner-border"></span></div>
+        } @else if (visibles().length === 0) {
+          <p class="text-muted mb-0">
+            No hay medios con línea gráfica configurada todavía. Se carga
+            subiendo el <code>.zip</code> desde Administración → Línea Gráfica.
+          </p>
+        } @else {
+          <p class="text-muted small">
+            Elegí un medio y el formato que querés acomodar. Solo aparecen los
+            medios que ya tienen línea gráfica cargada.
+          </p>
+
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead>
+                <tr>
+                  <th>Medio</th>
+                  <th>Formatos</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (pagina of visibles(); track pagina._id) {
+                  <tr>
+                    <td class="fw-semibold">{{ pagina.nombre }}</td>
+                    <td>
+                      <div class="d-flex flex-wrap gap-1">
+                        @for (f of formatos; track f) {
+                          @if (tieneFormato(pagina, f)) {
+                            <a
+                              class="btn btn-sm btn-outline-primary py-0 px-2 font-monospace"
+                              [routerLink]="['/admin/paginas', pagina._id, 'capas', f]">
+                              {{ f }}
+                            </a>
+                          } @else {
+                            <span
+                              class="btn btn-sm btn-outline-secondary py-0 px-2 font-monospace disabled opacity-50"
+                              title="Este formato todavía no está configurado para este medio">
+                              {{ f }}
+                            </span>
+                          }
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

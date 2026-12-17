@@ -1,0 +1,60 @@
+<h6 class="small text-uppercase text-muted mt-3 mb-2">Texto</h6>
+
+<textarea
+  class="form-control form-control-sm mb-2"
+  rows="2"
+  data-campo="texto"
+  [value]="valor('texto')"
+  (change)="emitirTexto($any($event.target).value)"></textarea>
+
+<div class="mb-2">
+  <label class="form-label small mb-0">fuente</label>
+  <input
+    type="text"
+    class="form-control form-control-sm"
+    data-campo="fuente"
+    readonly
+    [value]="valor('fuente')" />
+  <p class="text-muted small mb-0 mt-1">
+    Elegir la tipografía llega con el selector de fuentes.
+  </p>
+</div>
+
+<div class="row g-2">
+  <div class="col-4">
+    <label class="form-label small mb-0">tamaño</label>
+    <input
+      type="number"
+      min="1"
+      class="form-control form-control-sm"
+      [value]="tamano()"
+      (change)="emitirTamano($any($event.target).value)" />
+  </div>
+  <div class="col-8">
+    <label class="form-label small mb-0">color</label>
+    <input
+      type="text"
+      class="form-control form-control-sm"
+      [value]="valor('color')"
+      (change)="emitirColor($any($event.target).value)" />
+  </div>
+</div>
+
+<div class="btn-group btn-group-sm w-100 mt-2" role="group">
+  <button
+    type="button"
+    class="btn"
+    [class.btn-primary]="valor('align') === 'izquierda'"
+    [class.btn-outline-secondary]="valor('align') !== 'izquierda'"
+    (click)="emitirAlign('izquierda')">
+    izq
+  </button>
+  <button
+    type="button"
+    class="btn"
+    [class.btn-primary]="valor('align') === 'centro'"
+    [class.btn-outline-secondary]="valor('align') !== 'centro'"
+    (click)="emitirAlign('centro')">
+    centro
+  </button>
+</div>

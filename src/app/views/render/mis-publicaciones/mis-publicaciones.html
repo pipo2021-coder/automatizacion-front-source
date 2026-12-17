@@ -1,0 +1,89 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Mis Publicaciones" subTitle="Render" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h4 class="card-title mb-1">Publicaciones</h4>
+          <p class="text-muted mb-0">Trabajos con publicaciones preparadas o publicadas en Meta.</p>
+        </div>
+
+        <div class="card-body p-0">
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Cargando publicaciones...</span>
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3 mb-0 d-flex align-items-center justify-content-between">
+            <span>{{ error() }}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="reintentar()">Reintentar</button>
+          </div>
+          } @else if (trabajos().length === 0) {
+          <div class="text-center text-muted py-5">
+            <app-icon icon="send" class="fs-32 mb-2 d-block"></app-icon>
+            <p class="mb-2">Todavía no hay publicaciones.</p>
+            <a routerLink="/trabajos" class="link-primary">Publica un render aceptado desde un trabajo</a>
+          </div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-custom table-centered table-hover w-100 mb-0">
+              <thead class="bg-light align-middle bg-opacity-25 thead-sm text-nowrap">
+                <tr class="text-uppercase fs-xxs">
+                  <th>Descripción</th>
+                  <th>Tipo</th>
+                  <th>Resumen</th>
+                  <th>Fecha</th>
+                  <th class="text-center" style="width: 1%">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of trabajos(); track item.trabajo_id) {
+                <tr [routerLink]="['/trabajos', item.trabajo_id, 'publicar']" style="cursor: pointer">
+                  <td>{{ descripcionTruncada(item.contexto) }}</td>
+                  <td>
+                    <span class="badge badge-label" [class]="tipoBadgeClass(item.tipo)">
+                      <app-icon [icon]="iconoTipo(item.tipo)" class="me-1"></app-icon>
+                      {{ item.tipo }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      @for (e of estadosConConteo(item.destinos_resumen); track e.estado) {
+                      <span class="badge badge-label" [class]="claseEstadoDestino(e.estado)">{{ e.conteo }} {{ labelEstado(e.estado) }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td>{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <div class="d-flex justify-content-center">
+                      <a [routerLink]="['/trabajos', item.trabajo_id, 'publicar']" (click)="$event.stopPropagation()" class="btn btn-default btn-icon btn-sm rounded-circle">
+                        <app-icon icon="eye" class="fs-lg"></app-icon>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (total() > tamanoPagina) {
+          <div class="border-top p-3">
+            <app-custom-pagination
+              itemsName="trabajos"
+              [showingRange]="rango()"
+              [collectionSize]="total()"
+              [page]="pagina()"
+              [pageSize]="tamanoPagina"
+              (pageChange)="irAPagina($event)"
+            />
+          </div>
+          }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

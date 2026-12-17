@@ -1,0 +1,127 @@
+<div class="platform-row d-flex align-items-center gap-3 py-2 flex-wrap">
+  <div class="d-flex align-items-center gap-2 fw-bold fs-sm" style="width: 120px; flex-shrink: 0">
+    <app-icon
+      [icon]="destino().plataforma === 'facebook' ? 'facebook' : 'instagram'"
+      [prefix]="destino().plataforma === 'facebook' ? 'logos:' : 'skill-icons:'"
+      size="20"
+      class="platform-badge"
+    ></app-icon>
+    {{ etiquetaPlataforma() }}
+  </div>
+
+  <div
+    class="toggle"
+    [class.on]="destino().incluido"
+    [class.disabled]="!incluidoEditable() || procesando()"
+    [attr.title]="motivoIncluidoBloqueado()"
+    role="switch"
+    [attr.aria-checked]="destino().incluido"
+    tabindex="0"
+    (click)="onToggleIncluido()"
+    (keydown.enter)="onToggleIncluido()"
+  ></div>
+
+  <div class="segmented" role="group" aria-label="Tipo de publicación">
+    <button
+      type="button"
+      [class.active]="destino().tipo_publicacion === 'post'"
+      [disabled]="!editable() || procesando()"
+      (click)="onCambiarTipo('post')"
+    >
+      Post
+    </button>
+    <button
+      type="button"
+      [class.active]="destino().tipo_publicacion === 'reel'"
+      [disabled]="!editable() || procesando() || tipoTrabajo() === 'imagen'"
+      [attr.title]="tipoTrabajo() === 'imagen' ? 'Reel no disponible para imágenes' : null"
+      (click)="onCambiarTipo('reel')"
+    >
+      Reel
+    </button>
+  </div>
+
+  <span class="status-pill" [ngClass]="claseEstado()">
+    @if (destino().estado === 'programado') {
+    <app-icon [icon]="iconoProgramado" size="12"></app-icon>
+    } @else {
+    <span class="dot"></span>
+    }
+    {{ etiquetaEstado() }}
+    @if (destino().estado === 'programado' && detalle()) {
+    <span class="fw-normal">· {{ detalle() }}</span>
+    }
+  </span>
+
+  <div class="d-flex align-items-center gap-2 ms-auto">
+    @switch (destino().estado) {
+      @case ('borrador') {
+      <button
+        type="button"
+        class="btn btn-outline-primary btn-sm"
+        [disabled]="!destino().incluido || procesando() || !puedeProgramar()"
+        [attr.title]="motivoNoPublicable()"
+        (click)="programar.emit()"
+      >
+        <app-icon icon="clock" class="me-1"></app-icon>Programar
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        [disabled]="!destino().incluido || procesando() || !puedePublicar()"
+        [attr.title]="motivoNoPublicable()"
+        (click)="publicar.emit()"
+      >
+        @if (procesando()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        Publicar
+      </button>
+      }
+      @case ('programado') {
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="procesando()" (click)="cancelarProgramacion.emit()">Cancelar</button>
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="procesando()" (click)="reprogramar.emit()">Reprogramar</button>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        [disabled]="procesando() || !puedeProgramar()"
+        [attr.title]="motivoNoPublicable()"
+        (click)="publicarAhora.emit()"
+      >
+        @if (procesando()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        Publicar ahora
+      </button>
+      }
+      @case ('error') {
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="procesando()" (click)="reintentar.emit()">
+        @if (procesando()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        Reintentar
+      </button>
+      }
+      @case ('publicado') {
+      @if (destino().post_url) {
+      <a class="link-sm fs-xs fw-semibold" [href]="destino().post_url" target="_blank" rel="noopener noreferrer">Ver post</a>
+      }
+      <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="procesando()" (click)="eliminar.emit()">
+        @if (procesando()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        Eliminar
+      </button>
+      }
+      @default {
+      <span class="text-muted fs-xs">{{ destino().estado === 'pendiente' ? 'En cola…' : 'Publicando…' }}</span>
+      }
+    }
+  </div>
+</div>
+
+@if (destino().estado === 'error' && destino().error_message) {
+<div class="error-note d-flex align-items-center justify-content-between gap-2 fs-xs">
+  <span>{{ etiquetaPlataforma() }}: {{ destino().error_message }}</span>
+</div>
+}

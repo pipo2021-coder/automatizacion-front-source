@@ -1,0 +1,137 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Administración de Usuarios" subTitle="Admin" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-body p-0">
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Cargando usuarios...</span>
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3 mb-0 d-flex align-items-center justify-content-between">
+            <span>{{ error() }}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargarUsuarios()">Reintentar</button>
+          </div>
+          } @else {
+          @if (accionError()) {
+          <div class="alert alert-danger m-3 mb-0 d-flex align-items-center justify-content-between">
+            <span>{{ accionError() }}</span>
+            <button type="button" class="btn-close" aria-label="Cerrar" (click)="accionError.set('')"></button>
+          </div>
+          }
+          <div class="table-responsive">
+            <table class="table table-custom table-centered table-hover w-100 mb-0">
+              <thead class="bg-light align-middle bg-opacity-25 thead-sm text-nowrap">
+                <tr class="text-uppercase fs-xxs">
+                  <th>Cuenta</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Permisos</th>
+                  <th>Alta</th>
+                  <th class="text-center" style="width: 1%">Aprobación</th>
+                  <th class="text-center" style="width: 1%">Activo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of usuarios(); track u.id) {
+                <tr>
+                  <td>
+                    {{ u.email }}
+                    @if (esFilaPropia(u)) {
+                    <span class="badge bg-secondary-subtle text-secondary ms-1">Vos</span>
+                    }
+                  </td>
+                  <td class="text-capitalize">{{ u.rol }}</td>
+                  <td>
+                    <span class="badge fs-xxs" [class]="estadoClase(u)">{{ estadoLabel(u) }}</span>
+                  </td>
+                  <td>
+                    <!-- Un admin ignora los permisos por contrato: mostrar
+                         casillas ahí sugeriría que limitan algo. -->
+                    @if (u.rol === 'admin') {
+                    <span class="badge bg-primary-subtle text-primary">Todo (admin)</span>
+                    } @else {
+                    <div class="d-flex flex-wrap gap-2">
+                      @for (permiso of permisosDisponibles; track permiso.valor) {
+                      <div class="form-check mb-0">
+                        <input
+                          type="checkbox"
+                          class="form-check-input"
+                          [id]="'permiso-' + permiso.valor + '-' + u.id"
+                          [checked]="tienePermiso(u, permiso.valor)"
+                          [disabled]="estaProcesando(u)"
+                          (change)="togglePermiso(u, permiso.valor, $any($event.target).checked)"
+                        />
+                        <label class="form-check-label fs-xs" [for]="'permiso-' + permiso.valor + '-' + u.id">{{ permiso.label }}</label>
+                      </div>
+                      }
+                    </div>
+
+                    @if (permisosDe(u).length === 0) {
+                    <span class="text-danger fs-xs d-block mt-1" title="Puede iniciar sesión, pero el backend le responde 403 en todos los módulos">
+                      Sin acceso a ningún módulo
+                    </span>
+                    }
+                    }
+                  </td>
+                  <td>{{ u.createdAt ? (u.createdAt | date: 'dd/MM/yyyy') : '—' }}</td>
+                  <td class="text-center">
+                    @if (puedeAprobar(u)) {
+                    <!-- Se eligen los permisos ANTES de aprobar: el registro
+                         nace sin ninguno, así que aprobar a secas deja al
+                         usuario logueado pero sin poder entrar a nada. -->
+                    <div class="d-flex flex-column align-items-center gap-1">
+                      <div class="d-flex gap-2">
+                        @for (permiso of permisosDisponibles; track permiso.valor) {
+                        <div class="form-check mb-0">
+                          <input
+                            type="checkbox"
+                            class="form-check-input"
+                            [id]="'aprobar-' + permiso.valor + '-' + u.id"
+                            [checked]="permisoAlAprobarMarcado(u.id, permiso.valor)"
+                            [disabled]="estaProcesando(u)"
+                            (change)="togglePermisoAlAprobar(u.id, permiso.valor, $any($event.target).checked)"
+                          />
+                          <label class="form-check-label fs-xxs" [for]="'aprobar-' + permiso.valor + '-' + u.id">{{ permiso.label }}</label>
+                        </div>
+                        }
+                      </div>
+                      <button type="button" class="btn btn-outline-success btn-sm" [disabled]="estaProcesando(u)" (click)="aprobar(u)">
+                        Aprobar
+                      </button>
+                    </div>
+                    }
+                    @if (puedeRechazar(u)) {
+                    <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="estaProcesando(u)" (click)="toggleActivo(u, false)">
+                      Rechazar
+                    </button>
+                    }
+                    @if (!puedeAprobar(u) && !puedeRechazar(u)) {
+                    <span class="text-muted">—</span>
+                    }
+                  </td>
+                  <td class="text-center">
+                    <div class="form-check form-switch d-inline-flex mb-0" [title]="esFilaPropia(u) ? 'No puedes desactivar tu propia cuenta.' : null">
+                      <input
+                        type="checkbox"
+                        class="form-check-input"
+                        [checked]="u.activo"
+                        [disabled]="esFilaPropia(u) || estaProcesando(u)"
+                        (change)="toggleActivo(u, $any($event.target).checked)"
+                      />
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

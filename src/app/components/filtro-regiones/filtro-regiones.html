@@ -1,0 +1,25 @@
+@if (regiones.length) {
+<div class="d-flex align-items-center flex-wrap gap-1 mb-3">
+  <span class="text-muted fs-xs me-1">Región:</span>
+
+  @for (region of regiones; track region) {
+  <button
+    type="button"
+    class="btn btn-sm rounded-pill"
+    [class.btn-primary]="estaActiva(region)"
+    [class.btn-outline-secondary]="!estaActiva(region)"
+    [attr.aria-pressed]="estaActiva(region)"
+    (click)="toggle(region)"
+  >
+    {{ region }}
+  </button>
+  }
+
+  @if (seleccionadas.size) {
+  <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none" (click)="limpiar()">
+    <app-icon icon="x" class="me-1"></app-icon>
+    Limpiar
+  </button>
+  }
+</div>
+}

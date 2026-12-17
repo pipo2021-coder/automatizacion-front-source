@@ -1,0 +1,116 @@
+<div class="card top-bar-publicacion mb-3">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label fs-xxs fw-semibold text-muted">Caption compartido</label>
+        <textarea
+          class="form-control form-control-sm"
+          rows="2"
+          placeholder="Se aplica en vivo a los renders que no editaste individualmente"
+          [ngModel]="captionCompartido()"
+          (ngModelChange)="onCambiarCaption($event)"
+        ></textarea>
+        <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            [disabled]="captionCompartido().trim().length === 0 || generandoCaptions()"
+            title="Redacta con IA un caption distinto por red/página a partir de este texto base"
+            (click)="onGenerarCaptions()"
+          >
+            @if (generandoCaptions()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            Generar captions
+          </button>
+
+          <div class="btn-group btn-group-sm" role="group" aria-label="Tono">
+            <input
+              type="radio"
+              class="btn-check"
+              id="tono-masivo-informal"
+              name="tonoMasivo"
+              autocomplete="off"
+              [checked]="tono() === 'informal'"
+              (change)="tono.set('informal')"
+            />
+            <label class="btn btn-outline-secondary" for="tono-masivo-informal">Informal</label>
+
+            <input
+              type="radio"
+              class="btn-check"
+              id="tono-masivo-serio"
+              name="tonoMasivo"
+              autocomplete="off"
+              [checked]="tono() === 'serio'"
+              (change)="tono.set('serio')"
+            />
+            <label class="btn btn-outline-secondary" for="tono-masivo-serio">Serio</label>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fs-xxs fw-semibold text-muted">Hashtags compartidos</label>
+        <app-hashtags-input [value]="hashtagsCompartido()" (cambio)="onCambiarHashtags($event)" />
+      </div>
+      <div class="col-md-3 d-flex flex-column justify-content-end gap-2">
+        <div>
+          <label class="form-label fs-xxs fw-semibold text-muted mb-1">Tipo de publicación (todos)</label>
+          <div class="segmented-global" role="group" aria-label="Tipo de publicación para todos los destinos">
+            <button type="button" [class.active]="tipoGlobalActual() === 'post'" (click)="onCambioTipoGlobal('post')">Post</button>
+            <button
+              type="button"
+              [class.active]="tipoGlobalActual() === 'reel'"
+              [disabled]="tipoTrabajo() === 'imagen'"
+              [attr.title]="tipoTrabajo() === 'imagen' ? 'Reel no disponible para imágenes' : null"
+              (click)="onCambioTipoGlobal('reel')"
+            >
+              Reel
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="totalPublicables() === 0 || publicandoTodo()"
+          [attr.title]="totalPublicables() === 0 ? 'Ningún destino tiene todavía caption + al menos un hashtag' : null"
+          (click)="publicarTodo.emit()"
+        >
+          @if (publicandoTodo()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Publicar todo ({{ totalPublicables() }})
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          [disabled]="totalProgramables() === 0"
+          [attr.title]="totalProgramables() === 0 ? 'Ningún destino tiene todavía caption + al menos un hashtag' : null"
+          (click)="programarTodo.emit()"
+        >
+          Programar todo ({{ totalProgramables() }})
+        </button>
+        @if (hayProgramados()) {
+        <button
+          type="button"
+          class="btn btn-link btn-sm text-danger p-0"
+          [disabled]="cancelandoProgramacion()"
+          (click)="cancelarProgramacion.emit()"
+        >
+          Cancelar programación
+        </button>
+        }
+      </div>
+    </div>
+
+    @if (progresoTotal() > 0) {
+    <div class="d-flex align-items-center gap-2 mt-3">
+      <span class="text-muted fs-xs fw-semibold">Progreso de publicación</span>
+      <div class="progress-track flex-grow-1">
+        <div class="progress-fill" [style.width.%]="(progresoCompletados() / progresoTotal()) * 100"></div>
+      </div>
+      <span class="fw-bold fs-xs">{{ progresoCompletados() }}/{{ progresoTotal() }}</span>
+    </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<div class="auth-box overflow-hidden align-items-center d-flex">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-xxl-4 col-md-6 col-sm-8">
+        <div class="card p-4 text-center">
+          <div class="position-absolute top-0 end-0" style="width: 180px">
+            <img src="assets/images/auth-card-bg.svg" class="auth-card-bg-img" alt="auth-card-bg" />
+          </div>
+          <div class="auth-brand text-center mb-4">
+            <a routerLink="/" class="logo-dark">
+              <img src="assets/images/logo-black.svg" alt="dark logo" />
+            </a>
+            <a routerLink="/" class="logo-light">
+              <img src="assets/images/logo.svg" alt="logo" />
+            </a>
+          </div>
+
+          @switch (estado()) { @case ('cargando') {
+          <span class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem"></span>
+          <h4 class="mb-1">Confirmando tu correo…</h4>
+          <p class="text-muted">Un momento, estamos validando el link.</p>
+          } @case ('confirmado') {
+          <app-icon icon="circle-check" class="text-success mb-3" size="52"></app-icon>
+          <h4 class="mb-1">¡Correo confirmado!</h4>
+          <p class="text-muted">Tu cuenta está esperando aprobación de un administrador. Te avisamos por correo apenas esté lista.</p>
+          <a routerLink="/auth/sign-in" class="btn btn-primary fw-semibold py-2 mt-2">Volver al inicio de sesión</a>
+          } @case ('error') {
+          <app-icon icon="circle-alert" class="text-danger mb-3" size="52"></app-icon>
+          <h4 class="mb-1">Link inválido o vencido</h4>
+          <p class="text-muted">Este link de confirmación ya no es válido.</p>
+
+          @if (!mostrandoReenvio()) {
+          <button type="button" class="btn btn-primary fw-semibold py-2 mt-2" (click)="mostrarFormReenvio()">Reenviar confirmación</button>
+          } @else if (mensajeReenvio()) {
+          <div class="alert alert-success text-start mt-2">{{ mensajeReenvio() }}</div>
+          } @else {
+          <form (ngSubmit)="onReenviar()" class="text-start mt-3">
+            @if (errorReenvio()) {
+            <div class="alert alert-danger">{{ errorReenvio() }}</div>
+            }
+            <div class="mb-3">
+              <label for="emailReenvio" class="form-label">Correo electrónico</label>
+              <input type="email" name="emailReenvio" [(ngModel)]="emailReenvio" class="form-control" id="emailReenvio" placeholder="vos@ejemplo.com" required />
+            </div>
+            <div class="d-grid">
+              <button type="submit" class="btn btn-primary fw-semibold py-2" [disabled]="enviandoReenvio()">
+                @if (enviandoReenvio()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Reenviar confirmación
+              </button>
+            </div>
+          </form>
+          } }}
+        </div>
+
+        <p class="text-center text-muted mt-4 mb-0">
+          © {{ currentYear }} {{ name }} — by
+          <span class="fw-semibold">{{ author }}</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

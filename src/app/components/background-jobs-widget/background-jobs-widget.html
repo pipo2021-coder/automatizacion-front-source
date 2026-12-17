@@ -1,0 +1,55 @@
+@if (visible()) {
+<div class="card shadow-lg mb-0 background-jobs-widget">
+  @if (rendersVisibles()) {
+  <div class="card-header d-flex align-items-center justify-content-between p-2 ps-3" style="cursor: pointer" (click)="toggleColapsado()">
+    <span class="fw-semibold fs-sm">Renders en curso ({{ entradas().length }})</span>
+    <app-icon [icon]="colapsado() ? 'chevron-up' : 'chevron-down'" class="fs-lg"></app-icon>
+  </div>
+
+  @if (!colapsado()) {
+  <div class="card-body p-2 background-jobs-widget__body">
+    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+      @for (entrada of entradas(); track entrada.trabajoId) {
+      <li>
+        <a [routerLink]="['/trabajos', entrada.trabajoId]" class="d-flex align-items-center gap-2 text-body text-decoration-none">
+          <app-icon [icon]="iconoTipo(entrada.tipo)" class="fs-lg text-muted"></app-icon>
+          <span class="flex-grow-1 fs-sm text-truncate">{{ descripcionTruncada(entrada.contexto) }}</span>
+          <span class="badge badge-label bg-warning-subtle text-warning">{{ entrada.completados }}/{{ entrada.total }}</span>
+        </a>
+      </li>
+      }
+    </ul>
+  </div>
+  }
+  }
+
+  @if (publicacionesVisibles()) {
+  <div
+    class="card-header d-flex align-items-center justify-content-between p-2 ps-3"
+    style="cursor: pointer"
+    (click)="toggleColapsadoPublicaciones()"
+  >
+    <span class="fw-semibold fs-sm">Publicaciones en curso ({{ entradasPublicaciones().length }})</span>
+    <app-icon [icon]="colapsadoPublicaciones() ? 'chevron-up' : 'chevron-down'" class="fs-lg"></app-icon>
+  </div>
+
+  @if (!colapsadoPublicaciones()) {
+  <div class="card-body p-2 background-jobs-widget__body">
+    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+      @for (entrada of entradasPublicaciones(); track entrada.trabajoId) {
+      <li>
+        <a
+          [routerLink]="['/trabajos', entrada.trabajoId, 'publicar']"
+          class="d-flex align-items-center gap-2 text-body text-decoration-none"
+        >
+          <span class="flex-grow-1 fs-sm text-truncate">{{ descripcionTruncada(entrada.contexto) }}</span>
+          <span class="badge badge-label bg-primary-subtle text-primary">{{ entrada.publicando }} publicándose</span>
+        </a>
+      </li>
+      }
+    </ul>
+  </div>
+  }
+  }
+</div>
+}

@@ -1,0 +1,61 @@
+<div>
+  @if (titulo) {
+  <h5 class="mb-3">{{ titulo }}</h5>
+  }
+
+  <div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+    <div class="col">
+      <app-stat-tile [valor]="seccion.actividad.trabajos_7d" titulo="Trabajos (7d)" icono="clapperboard" claseAvatar="bg-primary-subtle text-primary"></app-stat-tile>
+    </div>
+    <div class="col">
+      <app-stat-tile [valor]="seccion.actividad.trabajos_en_curso" titulo="En curso ahora" icono="loader-circle" claseAvatar="bg-warning-subtle text-warning"></app-stat-tile>
+    </div>
+    <div class="col">
+      <app-stat-tile [valor]="formatoPorcentaje(seccion.actividad.tasa_exito_7d)" titulo="Tasa de éxito (7d)" icono="circle-check-big" claseAvatar="bg-success-subtle text-success"></app-stat-tile>
+    </div>
+    <div class="col">
+      <app-stat-tile [valor]="seccion.rendimiento.renders_en_cola_ahora" titulo="Renders en cola" icono="list-ordered" claseAvatar="bg-info-subtle text-info"></app-stat-tile>
+    </div>
+    @if (seccion.actividad.usuarios_activos_7d !== undefined) {
+    <div class="col">
+      <app-stat-tile [valor]="seccion.actividad.usuarios_activos_7d" titulo="Usuarios activos (7d)" icono="users" claseAvatar="bg-secondary-subtle text-secondary"></app-stat-tile>
+    </div>
+    }
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6">
+      <app-trabajos-por-dia-chart [serieDiaria]="seccion.actividad.serie_diaria"></app-trabajos-por-dia-chart>
+    </div>
+    <div class="col-12 col-lg-6">
+      <app-renders-por-estado-chart [rendersPorEstado]="seccion.actividad.renders_por_estado"></app-renders-por-estado-chart>
+    </div>
+  </div>
+
+  <div class="row row-cols-1 row-cols-md-3 g-3">
+    <div class="col">
+      <app-stat-tile [valor]="formatoDuracionMs(seccion.rendimiento.tiempo_cola_promedio_ms)" titulo="Tiempo promedio en cola" icono="timer" claseAvatar="bg-secondary-subtle text-secondary"></app-stat-tile>
+    </div>
+    <div class="col">
+      <app-stat-tile [valor]="formatoDuracionMs(seccion.rendimiento.tiempo_render_promedio_ms)" titulo="Tiempo promedio de render" icono="clock" claseAvatar="bg-secondary-subtle text-secondary"></app-stat-tile>
+    </div>
+    <div class="col">
+      <app-stat-tile [valor]="seccion.rendimiento.renders_activos_ahora" titulo="Renders activos ahora" icono="activity" claseAvatar="bg-warning-subtle text-warning"></app-stat-tile>
+    </div>
+  </div>
+
+  <div class="row row-cols-1 row-cols-md-2 g-3 mb-3 mt-1">
+    <div class="col">
+      <app-stat-tile [valor]="seccion.publicaciones.publicaciones_7d" titulo="Publicaciones (7d)" icono="send" claseAvatar="bg-primary-subtle text-primary"></app-stat-tile>
+    </div>
+    <div class="col">
+      <app-stat-tile [valor]="formatoPorcentaje(seccion.publicaciones.tasa_exito_7d)" titulo="Tasa de éxito publicaciones (7d)" icono="circle-check-big" claseAvatar="bg-success-subtle text-success"></app-stat-tile>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <app-publicaciones-por-estado-chart [publicacionesPorEstado]="seccion.publicaciones.publicaciones_por_estado"></app-publicaciones-por-estado-chart>
+    </div>
+  </div>
+</div>

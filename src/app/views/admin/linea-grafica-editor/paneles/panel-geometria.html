@@ -1,0 +1,27 @@
+<div class="mb-2">
+  <label class="form-label small mb-0">Nombre de la capa</label>
+  <input
+    type="text"
+    class="form-control form-control-sm"
+    [value]="capa().nombre"
+    (change)="emitirNombre($any($event.target).value)" />
+</div>
+
+<div class="row g-2">
+  @for (campo of campos; track campo.clave) {
+    <div class="col-3">
+      <label class="form-label small mb-0">{{ campo.etiqueta }}</label>
+      <input
+        type="number"
+        class="form-control form-control-sm"
+        [attr.data-campo]="campo.clave"
+        [value]="valor(campo.clave)"
+        [disabled]="capa().bloqueada"
+        (change)="emitirNumero(campo.clave, $any($event.target).value)" />
+    </div>
+  }
+</div>
+
+<p class="text-muted small mb-0 mt-2">
+  Valores en coordenadas canónicas del formato, no en píxeles de pantalla.
+</p>

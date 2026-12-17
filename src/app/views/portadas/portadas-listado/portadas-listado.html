@@ -1,0 +1,86 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Portadas" subTitle="Prensa" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h4 class="card-title mb-1">Portadas de medios</h4>
+            <p class="text-muted mb-0">
+              Cada medio publica a diario su primera plana. Entra al tablero para curarla antes de que salga.
+            </p>
+          </div>
+          <input
+            type="search"
+            class="form-control w-auto"
+            placeholder="Buscar un medio…"
+            [ngModel]="texto()"
+            (ngModelChange)="texto.set($event)"
+          />
+        </div>
+
+        <div class="card-body p-0">
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            Cargando medios…
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3">{{ error() }}</div>
+          } @else if (visibles().length === 0) {
+          <div class="text-center text-muted p-4">
+            @if (activas().length === 0) {
+            <p class="mb-2">Todavía no hay ningún medio con portada activa.</p>
+            @if (esAdmin) {
+            <a routerLink="/admin/portadas" class="btn btn-sm btn-primary">Configurar portadas</a>
+            } } @else {
+            <p class="mb-0">Ningún medio coincide con la búsqueda.</p>
+            }
+          </div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-hover table-centered mb-0">
+              <thead class="bg-light-subtle">
+                <tr>
+                  <th>Medio</th>
+                  <th>Diseño</th>
+                  <th>Hoy</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (config of visibles(); track config.pagina_id) {
+                <tr>
+                  <td class="fw-semibold">{{ nombreDe(config) }}</td>
+                  <td class="text-muted">{{ config.template_slug }}</td>
+                  <td>
+                    @if (estadoDe(config); as estado) {
+                    @if (estado.enviada_hoy) {
+                    <span class="badge bg-success-subtle text-success">enviada</span>
+                    } @else if (!estado.suficientes) {
+                    <span class="badge bg-warning-subtle text-warning">faltan notas</span>
+                    } @else {
+                    <span class="badge bg-secondary-subtle text-secondary">lista para enviar</span>
+                    }
+                    } @else if (cargandoResumen()) {
+                    <span class="placeholder-glow"><span class="placeholder" style="width: 5rem"></span></span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <a [routerLink]="['/portadas', config.pagina_id]" class="btn btn-sm btn-primary me-1">
+                      <app-icon icon="layout-template" class="me-1"></app-icon> Tablero
+                    </a>
+                    <a [routerLink]="['/portadas', config.pagina_id, 'historial']" class="btn btn-sm btn-light">Historial</a>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

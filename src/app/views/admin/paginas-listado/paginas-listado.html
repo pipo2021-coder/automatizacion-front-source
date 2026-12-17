@@ -1,0 +1,280 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Administración de Línea Gráfica" subTitle="Admin" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header border-light justify-content-between flex-wrap gap-2">
+          <div class="app-search">
+            <input [(ngModel)]="searchTerm" type="search" class="form-control" placeholder="Buscar página..." />
+            <app-icon icon="search" class="app-search-icon text-muted"></app-icon>
+          </div>
+
+          <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filtrar páginas">
+            <button
+              type="button"
+              class="btn"
+              [class.btn-primary]="filtroActivo() === 'todas'"
+              [class.btn-outline-primary]="filtroActivo() !== 'todas'"
+              (click)="filtroActivo.set('todas')"
+            >
+              Todas ({{ totalCount() }})
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [class.btn-success]="filtroActivo() === 'completas'"
+              [class.btn-outline-success]="filtroActivo() !== 'completas'"
+              (click)="filtroActivo.set('completas')"
+            >
+              Completas ({{ completasCount() }})
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [class.btn-warning]="filtroActivo() === 'incompletas'"
+              [class.btn-outline-warning]="filtroActivo() !== 'incompletas'"
+              (click)="filtroActivo.set('incompletas')"
+            >
+              Incompletas ({{ incompletasCount() }})
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [class.btn-secondary]="filtroActivo() === 'sin-fuente'"
+              [class.btn-outline-secondary]="filtroActivo() !== 'sin-fuente'"
+              (click)="filtroActivo.set('sin-fuente')"
+            >
+              Sin fuente ({{ sinFuenteCount() }})
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body p-0">
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Cargando páginas...</span>
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3 mb-0 d-flex align-items-center justify-content-between">
+            <span>{{ error() }}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargarPaginas()">Reintentar</button>
+          </div>
+          } @else if (paginasFiltradas().length === 0) {
+          <div class="text-center text-muted py-5">
+            <app-icon icon="image-off" class="fs-32 mb-2 d-block"></app-icon>
+            <p class="mb-0">No hay páginas que coincidan con la búsqueda o el filtro elegido.</p>
+          </div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-custom table-centered table-hover w-100 mb-0">
+              <thead class="bg-light align-middle bg-opacity-25 thead-sm text-nowrap">
+                <tr class="text-uppercase fs-xxs">
+                  <th>Página</th>
+                  <th>Formatos</th>
+                  <th>Fuente</th>
+                  <th class="text-center" style="width: 1%">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (pagina of paginasFiltradas(); track pagina._id) {
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <app-pagina-avatar [fbPageId]="pagina.fb_page_id" [nombre]="pagina.nombre" [size]="36" />
+                      <div>
+                        <h5 class="mb-0 fs-base">{{ pagina.nombre }}</h5>
+                        @if (subtituloPagina(pagina); as subtitulo) {
+                        <p class="text-muted mb-0 fs-xs">{{ subtitulo }}</p>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      @for (ar of aspectRatios; track ar) {
+                      <!-- Cada chip lleva al editor de capas de ESE formato.
+                           Los formatos sin configurar tambien son clickeables
+                           a proposito: el editor explica que falta y como
+                           crearlo, que es mas util que un chip muerto. -->
+                      <a
+                        class="badge fs-xxs text-decoration-none"
+                        [class]="chipClass(estadoFormato(pagina, ar))"
+                        [title]="chipTitle(ar, estadoFormato(pagina, ar)) + ' — clic para editar sus capas'"
+                        [routerLink]="['/admin/paginas', pagina._id, 'capas', ar]">
+                        {{ formatoLetra(ar) }}
+                      </a>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    @if (nombreArchivo(fontPathActual(pagina)); as nombreFuente) {
+                    <span class="text-truncate d-inline-block" style="max-width: 180px" [title]="fontPathActual(pagina)">{{ nombreFuente }}</span>
+                    } @else {
+                    <span class="text-muted fst-italic">Sin fuente</span>
+                    }
+                  </td>
+                  <td class="text-center">
+                    <div class="d-flex gap-1 justify-content-center">
+                      <!-- Entrada explicita al editor de capas. Los chips de
+                           formato de la columna anterior tambien llevan ahi,
+                           pero un badge de 15px no se lee como boton: sin
+                           este boton el modulo era invisible en la practica
+                           (reportado por el usuario al probarlo). Va al
+                           formato vertical, que es el que todas las paginas
+                           tienen configurado primero. -->
+                      <a
+                        class="btn btn-outline-secondary btn-sm"
+                        [routerLink]="['/admin/paginas', pagina._id, 'capas', 'vertical']"
+                        title="Acomodar las capas de la linea grafica">
+                        Editar capas
+                      </a>
+                      <button type="button" class="btn btn-outline-primary btn-sm" (click)="gestionar(pagina, panelGestion)">
+                        Gestionar <app-icon icon="arrow-right" class="ms-1"></app-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #panelGestion let-modal>
+  @if (paginaEnGestion(); as pagina) {
+  <div class="modal-header">
+    <h5 class="modal-title mb-0">Línea gráfica — {{ pagina.nombre }}</h5>
+    <button type="button" class="btn-close" (click)="cerrarModal()" aria-label="Close"></button>
+  </div>
+
+  <div class="modal-body">
+    <div class="row g-4">
+      <div class="col-md-5">
+        <h6 class="text-uppercase fs-xxs text-muted mb-2">Estado actual</h6>
+        <ul class="list-group list-group-flush mb-3">
+          @for (ar of aspectRatios; track ar) {
+          <li class="list-group-item d-flex align-items-center justify-content-between px-0 py-1">
+            <span class="fs-sm">{{ formatoLabel(ar) }}</span>
+            @if (tieneFormatoActual(pagina, ar)) {
+            <span class="badge bg-success-subtle text-success fs-xxs">Habilitado</span>
+            } @else {
+            <span class="badge bg-secondary-subtle text-secondary fs-xxs">Sin subir</span>
+            }
+          </li>
+          }
+        </ul>
+
+        <h6 class="text-uppercase fs-xxs text-muted mb-2">Subir archivo</h6>
+        <p class="text-muted fs-xs mb-1">
+          Sube un <strong>.zip</strong> (máx. 50MB) con los SVG de fondo y logo. Puedes subir un formato a la vez — los que falten quedan pendientes
+          para una próxima subida sin perder lo ya calibrado.
+        </p>
+        <ul class="fs-xs text-muted ps-3 mb-3">
+          <li>Fondo: nombre con <code>FONDO</code> o <code>FRANJA</code> + <code>VERTICAL</code>/<code>9X16</code>, <code>HORIZONTAL</code>/<code>16X9</code> o <code>CUADRADO</code>/<code>SQUARE</code>/<code>1X1</code>.</li>
+          <li>Logo: mismo esquema, con <code>LOGO</code> en el nombre.</li>
+          <li>Opcional: una fuente <code>.ttf</code>/<code>.otf</code> — se usa para los 3 formatos de la página.</li>
+        </ul>
+
+        @if (!archivoZip()) {
+        <div class="dropzone dropzone-container" (click)="zipInput.click()" (drop)="onDropZip($event)" (dragover)="onDragOverZip($event)">
+          <div class="dz-message needsclick">
+            <div class="avatar-md mx-auto my-2">
+              <span class="avatar-title bg-info-subtle text-info rounded-circle">
+                <app-icon icon="file-archive" class="fs-20"></app-icon>
+              </span>
+            </div>
+            <p class="mb-2 fw-semibold">Arrastra el .zip aquí o haz clic para elegirlo.</p>
+            <button type="button" class="btn btn-sm shadow btn-default">Elegir archivo</button>
+          </div>
+        </div>
+        }
+
+        <input #zipInput type="file" accept=".zip,application/zip" hidden (change)="onZipSelected($event)" />
+
+        @if (archivoZip(); as zip) {
+        <div class="dropzone-previews mt-2">
+          <div class="card mt-1 mb-0 border-dashed border">
+            <div class="p-2">
+              <div class="row align-items-center">
+                <div class="col-auto">
+                  <span class="avatar-sm rounded bg-light d-flex align-items-center justify-content-center">
+                    <app-icon icon="file-archive" class="fs-20"></app-icon>
+                  </span>
+                </div>
+                <div class="col ps-0">
+                  <span class="fw-semibold">{{ zip.name }}</span>
+                  <p class="mb-0 text-muted"><strong>{{ formatFileSize(zip.size) }}</strong></p>
+                </div>
+                <div class="col-auto">
+                  <a (click)="quitarZip()" class="btn btn-link btn-lg text-danger">
+                    <span class="dropzone-close"></span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
+
+        @if (validacionError()) {
+        <div class="alert alert-warning py-2 fs-xs mt-2 mb-0">{{ validacionError() }}</div>
+        }
+
+        @if (submitError()) {
+        <div class="alert alert-danger py-2 fs-xs mt-2 mb-0">{{ submitError() }}</div>
+        }
+
+        <button type="button" class="btn btn-primary w-100 mt-3" [disabled]="subiendo() || !archivoZip()" (click)="subirZip()">
+          @if (subiendo()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+          Subiendo...
+          } @else { Subir línea gráfica }
+        </button>
+      </div>
+
+      <div class="col-md-7 border-start-md ps-md-4">
+        <h6 class="text-uppercase fs-xxs text-muted mb-2">Resultado de la última subida</h6>
+
+        @if (!resultadoActual()) {
+        <p class="text-muted fs-xs">Todavía no subiste nada para esta página en esta sesión.</p>
+        } @else {
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          @for (ar of resultadoActual()!.formatosHabilitados; track ar) {
+          <span class="badge bg-success-subtle text-success fs-xxs">{{ formatoLabel(ar) }}: Habilitado</span>
+          } @for (ar of resultadoActual()!.formatosIncompletos; track ar) {
+          <span class="badge bg-warning-subtle text-warning fs-xxs">{{ formatoLabel(ar) }}: Incompleto</span>
+          }
+        </div>
+
+        @if (resultadoActual()!.advertencias.length > 0) {
+        <div class="mb-3">
+          <h6 class="fs-xxs text-uppercase text-muted mb-1">Advertencias</h6>
+          <ul class="fs-xs mb-0 ps-3">
+            @for (advertencia of resultadoActual()!.advertencias; track advertencia) {
+            <li>{{ advertencia }}</li>
+            }
+          </ul>
+        </div>
+        }
+
+        <h6 class="fs-xxs text-uppercase text-muted mb-1">Vista previa de la fuente</h6>
+        <div class="border rounded p-2 bg-light bg-opacity-50 text-center">
+          <img [src]="fontPreviewSrc(resultadoActual()!)" class="img-fluid" alt="Vista previa de la fuente" />
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="cerrarModal()">Cerrar</button>
+  </div>
+  }
+</ng-template>

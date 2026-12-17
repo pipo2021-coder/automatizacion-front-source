@@ -1,0 +1,52 @@
+<div class="ventana-programacion">
+  <div class="d-flex flex-wrap gap-1 mb-3">
+    @for (a of listaAtajos(); track a.etiqueta) {
+    <button type="button" class="btn btn-light btn-sm" (click)="aplicarAtajo(a)">{{ a.etiqueta }}</button>
+    }
+  </div>
+
+  <div class="row g-2">
+    <div class="col-sm-4" [class.col-sm-6]="soloUnaHora()">
+      <label class="form-label fs-xs fw-semibold">Fecha</label>
+      <input
+        class="form-control"
+        type="text"
+        mwlFlatpickr
+        [ngModel]="fecha()"
+        (ngModelChange)="fecha.set($event)"
+        dateFormat="Y-m-d"
+        [altInput]="true"
+        altFormat="D j M Y"
+        [convertModelValue]="false"
+        [minDate]="hoy()"
+        [maxDate]="fechaMaxima()"
+        [locale]="locale"
+      />
+    </div>
+    <div class="col-sm-4" [class.col-sm-6]="soloUnaHora()">
+      <label class="form-label fs-xs fw-semibold">{{ soloUnaHora() ? 'Hora' : 'Desde' }}</label>
+      <input class="form-control" type="time" data-test="desde" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
+    </div>
+    @if (!soloUnaHora()) {
+    <div class="col-sm-4">
+      <label class="form-label fs-xs fw-semibold">Hasta @if (cruzaMedianoche()) {<span class="text-muted">(día siguiente)</span>}</label>
+      <input class="form-control" type="time" data-test="hasta" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
+    </div>
+    }
+  </div>
+
+  @if (permiteHoraExacta() && cantidad() > 1) {
+  <div class="form-check mt-2">
+    <input class="form-check-input" type="checkbox" id="hora-exacta" [ngModel]="horaExacta()" (ngModelChange)="horaExacta.set($event)" />
+    <label class="form-check-label fs-sm" for="hora-exacta">Hora exacta (las dos redes a la vez)</label>
+  </div>
+  }
+
+  <p class="fs-xs text-muted mt-2 mb-0"><app-icon icon="globe" class="me-1" />Hora de La Paz (UTC−4).</p>
+
+  @if (error(); as msg) {
+  <div class="alert alert-warning py-2 fs-sm mt-2 mb-0">{{ msg }}</div>
+  } @else if (texto()) {
+  <div class="alert alert-info py-2 fs-sm mt-2 mb-0"><app-icon icon="clock" class="me-1" />{{ texto() }}</div>
+  }
+</div>

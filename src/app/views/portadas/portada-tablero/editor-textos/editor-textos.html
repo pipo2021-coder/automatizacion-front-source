@@ -1,0 +1,77 @@
+@if (loading()) {
+<div class="d-flex align-items-center gap-2 text-muted">
+  <span class="spinner-border spinner-border-sm"></span>
+  Cargando los textos…
+</div>
+} @else if (!textos()) {
+<div class="alert alert-danger mb-0">{{ error() || 'No se pudieron cargar los textos.' }}</div>
+} @else {
+<div class="mb-3">
+  <span class="text-muted small d-block">Nota en este espacio</span>
+  <strong>{{ textos()!.titulo_nota }}</strong>
+</div>
+
+@for (campo of campos(); track campo.clave) {
+<div class="mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-1">
+    <label class="form-label mb-0 text-capitalize">
+      {{ campo.clave }}
+      @if (campo.origen === 'manual' && !campo.restaurar) {
+      <span class="badge bg-primary-subtle text-primary ms-1">corregido a mano</span>
+      }
+    </label>
+
+    @if (campo.restaurar) {
+    <button type="button" class="btn btn-sm btn-link p-0" (click)="deshacerRestaurar(campo)">
+      Deshacer restaurar
+    </button>
+    } @else if (campo.origen === 'manual') {
+    <!-- Devuelve el campo a la IA. Sin esto no hay forma de deshacer una
+         corrección: el backend solo lo entiende como un `null` explícito. -->
+    <button type="button" class="btn btn-sm btn-link p-0 text-muted" (click)="restaurar(campo)">
+      Restaurar el de la IA
+    </button>
+    }
+  </div>
+
+  @if (campo.restaurar) {
+  <div class="alert alert-secondary py-2 mb-0">
+    Al guardar, este campo vuelve a lo que redacte la IA.
+  </div>
+  } @else { @for (valor of campo.valores; track $index) {
+  <div class="mb-2">
+    <textarea
+      class="form-control"
+      [class.is-invalid]="seExcede(campo, $index)"
+      [rows]="campo.max > 120 ? 4 : 2"
+      [ngModel]="valor"
+      (ngModelChange)="cambio(campo, $index, $event)"
+    ></textarea>
+    <div class="d-flex justify-content-between small mt-1">
+      @if (campo.tipo === 'lista') {
+      <span class="text-muted">Párrafo {{ $index + 1 }} de {{ campo.valores.length }}</span>
+      } @else {
+      <span></span>
+      }
+      <span [class.text-danger]="seExcede(campo, $index)" [class.text-muted]="!seExcede(campo, $index)">
+        {{ largo(campo, $index) }}/{{ campo.max }}
+      </span>
+    </div>
+  </div>
+  } }
+</div>
+}
+
+<!-- El máximo del template es una ESTIMACIÓN de diseño: la caja real de la
+     portada suele ser más chica, así que respetarlo no garantiza que entre.
+     Por eso el preview sigue siendo la única prueba real. -->
+<div class="alert alert-warning py-2">
+  El límite de cada campo es una estimación: la caja real puede ser más chica. Después de guardar, mirá el preview
+  para confirmar que entra.
+</div>
+
+@if (error()) {
+<div class="alert alert-danger py-2">{{ error() }}</div>
+} @if (hayExcesos) {
+<div class="alert alert-danger py-2 mb-0">Hay campos que se pasan del máximo. El backend los va a rechazar.</div>
+} }

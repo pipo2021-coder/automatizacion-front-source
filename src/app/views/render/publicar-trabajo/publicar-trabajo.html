@@ -1,0 +1,95 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Publicar en Meta" subTitle="Render" />
+
+  @if (loading()) {
+  <div class="d-flex align-items-center gap-2 text-muted">
+    <span class="spinner-border spinner-border-sm"></span>
+    <span>Cargando publicaciones...</span>
+  </div>
+  } @else if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+  } @else {
+  <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <p class="text-muted text-uppercase fs-xxs fw-semibold mb-1">Automatizacion · orchestrator</p>
+      <h4 class="mb-1">{{ titulo() }}</h4>
+      <p class="text-muted mb-0">{{ subtitulo() }}</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="volver()">
+      <app-icon icon="arrow-left" class="me-1"></app-icon>
+      Volver al trabajo
+    </button>
+  </div>
+
+  @if (accionError(); as msg) {
+  <div class="alert alert-danger d-flex align-items-center justify-content-between mb-3" role="alert">
+    <span>{{ msg }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="accionError.set(null)"></button>
+  </div>
+  }
+
+  @if (renderesAceptados().length === 0) {
+  <p class="text-muted">Todavía no hay renders aceptados en este trabajo.</p>
+  } @else {
+  <app-top-bar-publicacion
+    [totalPublicables]="totalPublicables()"
+    [totalProgramables]="totalProgramables()"
+    [hayProgramados]="hayProgramados()"
+    [cancelandoProgramacion]="cancelandoProgramacionTrabajo()"
+    [publicandoTodo]="publicandoTodo()"
+    [generandoCaptions]="generandoCaptions()"
+    [progresoCompletados]="progresoPublicacion().completados"
+    [progresoTotal]="progresoPublicacion().total"
+    [tipoTrabajo]="trabajo()!.tipo"
+    [tipoGlobalActual]="tipoGlobal()"
+    (cambioCompartido)="onCambioCompartido($event)"
+    (publicarTodo)="publicarTodo()"
+    (programarTodo)="programarTodo()"
+    (cancelarProgramacion)="cancelarProgramacionTrabajo()"
+    (generarCaptions)="generarCaptions($event)"
+    (cambioTipoGlobal)="aplicarTipoGlobal($event)"
+  />
+
+  <div class="workspace">
+    <div class="render-list">
+      @for (render of renderesAceptados(); track render._id) {
+      <app-render-card
+        [render]="render"
+        [nombrePagina]="paginasPorId().get(render.pagina_id)?.nombre ?? render.pagina_id"
+        [fbPageId]="paginasPorId().get(render.pagina_id)?.fb_page_id ?? ''"
+        [destinos]="destinosPorRender().get(render._id) ?? []"
+        [tipoTrabajo]="trabajo()!.tipo"
+        [expandido]="expandidos().has(render._id)"
+        [seleccionado]="seleccionado() === render._id"
+        [procesandoIds]="procesandoIds()"
+        [ahora]="ahora()"
+        (toggle)="toggleExpandido(render._id)"
+        (hover)="onHoverRender(render._id)"
+        (cambiarDestino)="cambiarDestino($event.destinoId, $event.cambios)"
+        (publicarDestino)="publicarDestino($event)"
+        (reintentarDestino)="reintentarDestino($event)"
+        (eliminarDestino)="eliminarDestino($event)"
+        (guardarCaption)="guardarCaption(render._id, $event)"
+        (publicarRender)="publicarRender(render._id)"
+        (programarRender)="programarRender(render._id)"
+        (programarDestino)="programarDestino($event)"
+        (publicarAhoraDestino)="publicarDestino($event)"
+        (reprogramarDestino)="reprogramarDestino($event)"
+        (cancelarProgramacionDestino)="cancelarProgramacionDestino($event)"
+      />
+      }
+    </div>
+
+    <app-preview-panel
+      class="preview-panel-sticky"
+      [render]="renderSeleccionado()"
+      [nombrePagina]="nombrePaginaSeleccionada()"
+      [fbPageId]="fbPageIdSeleccionada()"
+      [destinos]="destinosSeleccionado()"
+      [previewUrl]="previewUrl()"
+      [tipoTrabajo]="trabajo()!.tipo"
+    />
+  </div>
+  }
+  }
+</div>

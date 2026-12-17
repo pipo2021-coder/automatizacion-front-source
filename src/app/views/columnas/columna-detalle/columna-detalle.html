@@ -1,0 +1,182 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Columna" subTitle="Columnas de opinión" />
+
+  @if (cargando()) {
+  <div class="d-flex align-items-center gap-2 text-muted p-3">
+    <span class="spinner-border spinner-border-sm"></span>
+    Cargando la columna…
+  </div>
+  } @else if (error()) {
+  <div class="alert alert-danger d-flex align-items-center justify-content-between">
+    <span>{{ error() }}</span>
+    <a routerLink="/columnas" class="btn btn-sm btn-light">Volver a columnas</a>
+  </div>
+  } @else if (columna(); as col) {
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header d-flex align-items-start justify-content-between flex-wrap gap-2">
+          <div>
+            <h4 class="card-title mb-2">{{ col.titulo }}</h4>
+            <div class="d-flex align-items-center gap-2">
+              <app-foto-columnista [columnistaId]="col.columnista_id" [nombre]="nombreColumnista()" [tamano]="32" />
+              <div>
+                <div class="fw-semibold">{{ nombreColumnista() }}</div>
+                <div class="text-muted fs-xs">{{ col.createdAt | date: 'd MMM y, HH:mm' }}</div>
+              </div>
+              <span class="badge bg-light text-muted ms-2">{{ resumenEstado() }}</span>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <a
+              [routerLink]="['/columnas', col._id, 'editar']"
+              class="btn btn-sm btn-light"
+              [class.disabled]="bloqueadoParaEditar()"
+              [attr.aria-disabled]="bloqueadoParaEditar()"
+              [title]="bloqueadoParaEditar() ? 'No se puede editar mientras se está publicando en un medio.' : ''"
+            >
+              Editar
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="abrirEliminar(modalEliminar)">Eliminar</button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          @if (col.extracto) {
+          <p class="text-muted fst-italic">{{ col.extracto }}</p>
+          }
+          <div class="columna-cuerpo" [innerHTML]="col.cuerpo_html"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <h4 class="card-title mb-0">Medios</h4>
+          @if (hayProgramados()) {
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="reprogramar()">
+              <app-icon icon="clock" class="me-1" />Reprogramar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="cancelarProgramacion()">Cancelar programación</button>
+          </div>
+          }
+        </div>
+        <div class="card-body p-0">
+          @if (avisoDestino()) {
+          <div class="alert alert-warning m-3 mb-0">{{ avisoDestino() }}</div>
+          }
+
+          <div class="list-group list-group-flush">
+            @for (destino of destinos(); track destino._id) {
+            <div class="list-group-item">
+              <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <div>
+                  <div class="fw-semibold">{{ nombreMedio(destino.pagina_id) }}</div>
+                  <span class="badge" [class]="claseEstado(destino.estado)">
+                    @if (destino.estado === 'publicando') {
+                    <span class="spinner-border spinner-border-sm me-1" style="width: 0.6rem; height: 0.6rem"></span>
+                    } @if (destino.estado === 'programado') {
+                    <app-icon icon="clock" class="me-1" />
+                    }
+                    {{ etiquetaEstado(destino.estado) }}
+                    @if (destino.estado === 'programado') {
+                    · {{ detalleProgramado(destino.programado_para, ahora()) }}
+                    }
+                  </span>
+                </div>
+
+                <div class="d-flex gap-1">
+                  @if (destino.estado === 'publicado') { @if (destino.wp_post_url) {
+                  <a [href]="destino.wp_post_url" target="_blank" rel="noopener" class="btn btn-sm btn-light">
+                    Ver artículo <app-icon icon="external-link" />
+                  </a>
+                  }
+                  <button type="button" class="btn btn-sm btn-light" [disabled]="enCurso(destino._id)" (click)="quitar(destino)">
+                    Quitar
+                  </button>
+                  } @else if (destino.estado === 'error') {
+                  <button type="button" class="btn btn-sm btn-primary" [disabled]="enCurso(destino._id)" (click)="reintentar(destino)">
+                    Reintentar
+                  </button>
+                  } @else if (destino.estado === 'despublicado') {
+                  <button type="button" class="btn btn-sm btn-light" [disabled]="enCurso(destino._id)" (click)="reintentar(destino)">
+                    Volver a publicar
+                  </button>
+                  } @else if (destino.estado === 'programado') {
+                  <button type="button" class="btn btn-sm btn-primary" [disabled]="enCurso(destino._id)" (click)="publicarAhora(destino)">
+                    Publicar ahora
+                  </button>
+                  }
+                </div>
+              </div>
+
+              @if (destino.estado === 'error' && destino.error_message) {
+              <p class="text-danger fs-xs mb-0 mt-2">{{ destino.error_message }}</p>
+              }
+            </div>
+            } @empty {
+            <div class="text-muted p-3">Esta columna todavía no tiene medios asignados.</div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+
+<ng-template #modalEliminar>
+  <div class="modal-header">
+    <h5 class="modal-title">Eliminar la columna</h5>
+    <button type="button" class="btn-close" (click)="cerrarEliminar()"></button>
+  </div>
+
+  <div class="modal-body">
+    @if (errorEliminar()) {
+    <div class="alert alert-danger">{{ errorEliminar() }}</div>
+    } @if (!resultadoEliminar()) {
+    <p class="mb-0">
+      Se borra el post publicado en cada medio y después la columna. Si el borrado falla en algún sitio, la columna se
+      conserva para no perderle el rastro.
+    </p>
+    } @else {
+    <div class="alert alert-warning">
+      La columna sigue existiendo porque no se pudo borrar en todos los medios. Un post que no se pudo borrar conserva su
+      registro: si no, quedaría vivo y sin rastro.
+    </div>
+
+    @if (borrados().length) {
+    <p class="fw-semibold mb-1">Ya se borraron</p>
+    <ul class="list-unstyled mb-3">
+      @for (resultado of borrados(); track resultado.paginaId) {
+      <li class="text-success">{{ nombreMedio(resultado.paginaId) }}</li>
+      }
+    </ul>
+    } @if (fallidos().length) {
+    <p class="fw-semibold mb-1">No se pudieron borrar</p>
+    <ul class="list-unstyled mb-0">
+      @for (resultado of fallidos(); track resultado.paginaId) {
+      <li class="mb-1">
+        <span class="text-danger fw-semibold">{{ nombreMedio(resultado.paginaId) }}</span>
+        @if (resultado.error) {
+        <span class="text-muted fs-xs d-block">{{ resultado.error }}</span>
+        }
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="text-muted mb-0">No se pudo completar el borrado. Vuelve a intentarlo.</p>
+    } }
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="cerrarEliminar()">Cerrar</button>
+    <button type="button" class="btn btn-danger" [disabled]="eliminando()" (click)="eliminar()">
+      @if (eliminando()) {
+      <span class="spinner-border spinner-border-sm me-1"></span>
+      } @if (resultadoEliminar()) { Reintentar los {{ fallidos().length }} que fallaron } @else { Eliminar la columna }
+    </button>
+  </div>
+</ng-template>

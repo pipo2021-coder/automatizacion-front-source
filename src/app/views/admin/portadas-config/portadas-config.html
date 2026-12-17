@@ -1,0 +1,91 @@
+<div class="container-fluid">
+  <app-page-breadcrumb title="Portadas · Diseños" subTitle="Administración" />
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h4 class="card-title mb-1">Diseño de portada por medio</h4>
+            <p class="text-muted mb-0">
+              Solo los medios activos generan portada. Cada diseño define cuántos espacios tiene.
+            </p>
+          </div>
+          <input
+            type="search"
+            class="form-control w-auto"
+            placeholder="Buscar un medio…"
+            [ngModel]="texto()"
+            (ngModelChange)="texto.set($event)"
+          />
+        </div>
+
+        <div class="card-body p-0">
+          @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-muted p-3">
+            <span class="spinner-border spinner-border-sm"></span>
+            Cargando configuración…
+          </div>
+          } @else if (error()) {
+          <div class="alert alert-danger m-3">{{ error() }}</div>
+          } @else {
+          <div class="table-responsive">
+            <table class="table table-centered mb-0">
+              <thead class="bg-light-subtle">
+                <tr>
+                  <th>Medio</th>
+                  <th style="width: 20rem">Diseño</th>
+                  <th style="width: 8rem">Activo</th>
+                  <th class="text-end" style="width: 14rem"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of visibles(); track fila.paginaId) {
+                <tr>
+                  <td class="fw-semibold">{{ fila.nombre }}</td>
+                  <td>
+                    <select
+                      class="form-select form-select-sm"
+                      [ngModel]="fila.templateSlug"
+                      (ngModelChange)="actualizarFila(fila.paginaId, { templateSlug: $event })"
+                    >
+                      <option value="">— sin diseño —</option>
+                      @for (template of templates(); track template.slug) {
+                      <option [value]="template.slug">{{ etiquetaTemplate(template) }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <div class="form-check form-switch">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [ngModel]="fila.activa"
+                        (ngModelChange)="actualizarFila(fila.paginaId, { activa: $event })"
+                      />
+                    </div>
+                  </td>
+                  <td class="text-end">
+                    @if (fila.error) {
+                    <span class="text-danger me-2" style="font-size: 0.75rem">{{ fila.error }}</span>
+                    } @else if (fila.guardado) {
+                    <span class="text-success me-2" style="font-size: 0.75rem">Guardado</span>
+                    }
+                    <button type="button" class="btn btn-sm btn-primary" [disabled]="fila.guardando" (click)="guardar(fila)">
+                      @if (fila.guardando) {
+                      <span class="spinner-border spinner-border-sm me-1"></span>
+                      }
+                      Guardar
+                    </button>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

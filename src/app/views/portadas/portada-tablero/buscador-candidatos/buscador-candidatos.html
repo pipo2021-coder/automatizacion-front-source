@@ -1,0 +1,48 @@
+<div class="d-flex gap-2 mb-3">
+  <input
+    type="search"
+    class="form-control"
+    placeholder="Buscar una nota de hoy…"
+    [ngModel]="texto()"
+    (ngModelChange)="texto.set($event)"
+    (keyup.enter)="buscar()"
+  />
+  <button type="button" class="btn btn-primary" (click)="buscar()">Buscar</button>
+</div>
+
+@if (loading()) {
+<div class="d-flex align-items-center gap-2 text-muted">
+  <span class="spinner-border spinner-border-sm"></span>
+  Buscando…
+</div>
+} @else if (noDisponible()) {
+<div class="alert alert-secondary mb-0">
+  <strong class="d-block">El buscador todavía no está disponible</strong>
+  El backend aún no expone el listado de notas candidatas. Mientras tanto puedes reordenar y liberar espacios.
+</div>
+} @else if (error()) {
+<div class="alert alert-danger mb-0">{{ error() }}</div>
+} @else if (resultados().length === 0) {
+<p class="text-muted mb-0">No hay notas que coincidan.</p>
+} @else {
+<div class="list-group">
+  @for (candidato of resultados(); track candidato.notaPrensaId) {
+  <button
+    type="button"
+    class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+    (click)="elegido.emit(candidato.notaPrensaId)"
+  >
+    <app-nota-imagen [notaId]="candidato.notaPrensaId" [ancho]="56" [alto]="40" />
+    <div class="flex-grow-1 text-start" style="min-width: 0">
+      <div class="fw-semibold" style="font-size: 0.85rem">{{ candidato.titulo }}</div>
+      <div class="d-flex flex-wrap gap-2 align-items-center text-muted mt-1" style="font-size: 0.72rem">
+        <span>salió en {{ candidato.cobertura }} {{ candidato.cobertura === 1 ? 'página' : 'páginas' }}</span>
+        @if (candidato.origenPool === 'relleno') {
+        <span class="badge bg-danger-subtle text-danger">de otra página</span>
+        }
+      </div>
+    </div>
+  </button>
+  }
+</div>
+}
